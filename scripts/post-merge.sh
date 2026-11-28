@@ -3,7 +3,7 @@ set -e
 
 npm install
 
-# Skip schema push if no database is configured (e.g. Replit dev without a DB).
+# Skip schema push if no database is configured (e.g. local dev without a DB).
 if [ -z "$DATABASE_URL" ]; then
   echo "ℹ  DATABASE_URL not set — skipping db:push"
   exit 0

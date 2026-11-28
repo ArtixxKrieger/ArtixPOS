@@ -642,7 +642,7 @@ if (process.env.VERCEL !== "1") {
       const port = process.env.PORT || "5000";
       const parsedPort = parseInt(port, 10);
 
-      // Listen first so Replit detects the open port immediately.
+      // Listen first so the platform detects the open port immediately.
       // initializeApp (which includes slow Vite dev-server startup) runs
       // after the port is open and continues in the same async chain.
       await new Promise<void>((resolve, reject) => {

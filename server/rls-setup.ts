@@ -77,7 +77,7 @@ await client.query(`
 
       -- Revoke execute from PUBLIC so only the app role can call this
       -- SECURITY DEFINER function (Supabase-specific anon/authenticated
-      -- roles are skipped here — they do not exist on Replit PostgreSQL).
+      -- roles are skipped here — they do not exist on non-Supabase PostgreSQL).
       REVOKE EXECUTE ON FUNCTION public.current_tenant_user_ids() FROM PUBLIC;
 
       -- Make sure artixpos_app can call both helpers.

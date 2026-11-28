@@ -1,4 +1,4 @@
-# Exclude Replit platform skill scripts — not application code.
+# Exclude agent skill scripts — not application code.
 .agents/
 .local/
 

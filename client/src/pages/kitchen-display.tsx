@@ -5,19 +5,28 @@ import { cn } from "@/lib/utils";
 import { ChefHat, Clock, Maximize2, Minimize2, CheckCircle2, Wifi, WifiOff } from "lucide-react";
 import type { PendingOrder } from "@shared/schema";
 import { useKitchenSse } from "@/hooks/use-kitchen-sse";
+import {
+  FULLSCREEN_CHANGE_EVENTS,
+  getFullscreenElement,
+  isFullscreenSupported,
+  toggleFullscreen,
+} from "@/lib/fullscreen";
 
 const KITCHEN_STATUSES = ["pending", "preparing", "ready"] as const;
-type KitchenStatus = typeof KITCHEN_STATUSES[number];
+type KitchenStatus = (typeof KITCHEN_STATUSES)[number];
 
-const STATUS_CONFIG: Record<KitchenStatus, {
-  label: string;
-  headerBg: string;
-  headerText: string;
-  accent: string;
-  next: KitchenStatus | "done";
-  nextLabel: string;
-  btnClass: string;
-}> = {
+const STATUS_CONFIG: Record<
+  KitchenStatus,
+  {
+    label: string;
+    headerBg: string;
+    headerText: string;
+    accent: string;
+    next: KitchenStatus | "done";
+    nextLabel: string;
+    btnClass: string;
+  }
+> = {
   pending: {
     label: "Waiting",
     headerBg: "bg-amber-500/20",
@@ -53,7 +62,11 @@ function playOrderBell() {
     if (!AC) return;
     const ctx = new AC();
     const t = ctx.currentTime;
-    [[1047, 0], [1319, 0.18], [1047, 0.36]].forEach(([freq, delay]) => {
+    [
+      [1047, 0],
+      [1319, 0.18],
+      [1047, 0.36],
+    ].forEach(([freq, delay]) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain);
@@ -67,8 +80,12 @@ function playOrderBell() {
       osc.start(s);
       osc.stop(s + 0.7);
     });
-    setTimeout(() => { try { ctx.close(); } catch {  } }, 2500);
-  } catch {  }
+    setTimeout(() => {
+      try {
+        ctx.close();
+      } catch {}
+    }, 2500);
+  } catch {}
 }
 
 function elapsedMin(createdAt: string | null | undefined) {
@@ -86,31 +103,38 @@ function useClock() {
 }
 
 export default function KitchenDisplayPage() {
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const fullscreenSupported = isFullscreenSupported();
+  const [isFullscreen, setIsFullscreen] = useState(() => !!getFullscreenElement());
   const [newOrderIds, setNewOrderIds] = useState<Set<number>>(new Set());
   const now = useClock();
 
   useEffect(() => {
-    function onChange() { setIsFullscreen(!!document.fullscreenElement); }
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    function onChange() {
+      setIsFullscreen(!!getFullscreenElement());
+    }
+    FULLSCREEN_CHANGE_EVENTS.forEach((event) => document.addEventListener(event, onChange));
+    return () =>
+      FULLSCREEN_CHANGE_EVENTS.forEach((event) => document.removeEventListener(event, onChange));
   }, []);
 
-  const handleNewOrder = useCallback((data: { orderId: number; orderNumber: number | null; itemCount: number }) => {
-    playOrderBell();
-    setNewOrderIds(prev => {
-      const next = new Set(prev);
-      next.add(data.orderId);
-      return next;
-    });
-    setTimeout(() => {
-      setNewOrderIds(prev => {
+  const handleNewOrder = useCallback(
+    (data: { orderId: number; orderNumber: number | null; itemCount: number }) => {
+      playOrderBell();
+      setNewOrderIds((prev) => {
         const next = new Set(prev);
-        next.delete(data.orderId);
+        next.add(data.orderId);
         return next;
       });
-    }, 8000);
-  }, []);
+      setTimeout(() => {
+        setNewOrderIds((prev) => {
+          const next = new Set(prev);
+          next.delete(data.orderId);
+          return next;
+        });
+      }, 8000);
+    },
+    [],
+  );
 
   const { connected } = useKitchenSse({ onNewOrder: handleNewOrder });
 
@@ -126,7 +150,7 @@ export default function KitchenDisplayPage() {
     onError: (err) => console.error("Kitchen status update failed:", err),
   });
 
-  const kitchenOrders = orders.filter(o => o.kitchenStatus !== "done");
+  const kitchenOrders = orders.filter((o) => o.kitchenStatus !== "done");
 
   const grouped: Record<KitchenStatus, PendingOrder[]> = { pending: [], preparing: [], ready: [] };
   for (const o of kitchenOrders) {
@@ -134,15 +158,12 @@ export default function KitchenDisplayPage() {
     if (s in grouped) grouped[s].push(o);
   }
 
-  function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
-    }
-  }
-
-  const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+  const timeStr = now.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
   const dateStr = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 
   return (
@@ -161,12 +182,18 @@ export default function KitchenDisplayPage() {
               "flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full border",
               connected
                 ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
-                : "bg-red-500/15 border-red-500/30 text-red-400"
+                : "bg-red-500/15 border-red-500/30 text-red-400",
             )}
           >
-            {connected
-              ? <><Wifi className="h-2.5 w-2.5" /> LIVE</>
-              : <><WifiOff className="h-2.5 w-2.5" /> OFFLINE</>}
+            {connected ? (
+              <>
+                <Wifi className="h-2.5 w-2.5" /> LIVE
+              </>
+            ) : (
+              <>
+                <WifiOff className="h-2.5 w-2.5" /> OFFLINE
+              </>
+            )}
           </span>
           <span className="text-[11px] font-semibold text-white/30">
             {kitchenOrders.length} active
@@ -178,14 +205,20 @@ export default function KitchenDisplayPage() {
             <p className="text-sm font-black tabular-nums">{timeStr}</p>
             <p className="text-[10px] text-white/40">{dateStr}</p>
           </div>
-          <button
-            data-testid="button-kd-fullscreen"
-            onClick={toggleFullscreen}
-            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          </button>
+          {fullscreenSupported && (
+            <button
+              data-testid="button-kd-fullscreen"
+              onClick={() => toggleFullscreen()}
+              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
         </div>
       </header>
 
@@ -199,16 +232,26 @@ export default function KitchenDisplayPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 h-full">
-            {(["pending", "preparing", "ready"] as KitchenStatus[]).map(status => {
+            {(["pending", "preparing", "ready"] as KitchenStatus[]).map((status) => {
               const cfg = STATUS_CONFIG[status];
               return (
                 <div key={status} className="flex flex-col gap-2 min-h-0">
                   {}
-                  <div className={cn("flex items-center gap-2 px-2.5 py-1.5 rounded-lg", cfg.headerBg)}>
-                    <span className={cn("font-black text-xs uppercase tracking-widest", cfg.headerText)}>
+                  <div
+                    className={cn("flex items-center gap-2 px-2.5 py-1.5 rounded-lg", cfg.headerBg)}
+                  >
+                    <span
+                      className={cn("font-black text-xs uppercase tracking-widest", cfg.headerText)}
+                    >
                       {cfg.label}
                     </span>
-                    <span className={cn("ml-auto text-xs font-black px-1.5 py-0.5 rounded-full", cfg.headerBg, cfg.headerText)}>
+                    <span
+                      className={cn(
+                        "ml-auto text-xs font-black px-1.5 py-0.5 rounded-full",
+                        cfg.headerBg,
+                        cfg.headerText,
+                      )}
+                    >
                       {grouped[status].length}
                     </span>
                   </div>
@@ -220,7 +263,7 @@ export default function KitchenDisplayPage() {
                         —
                       </div>
                     ) : (
-                      grouped[status].map(order => {
+                      grouped[status].map((order) => {
                         const isNew = newOrderIds.has(order.id);
                         const elapsed = elapsedMin(order.createdAt);
                         const isUrgent = elapsed >= 15 && status === "pending";
@@ -235,7 +278,7 @@ export default function KitchenDisplayPage() {
                                 ? "border-amber-400 bg-amber-950/40 shadow-[0_0_20px_rgba(251,191,36,0.15)]"
                                 : isUrgent
                                   ? "border-red-500/60 bg-red-950/20"
-                                  : cn("bg-white/[0.04]", cfg.accent)
+                                  : cn("bg-white/[0.04]", cfg.accent),
                             )}
                           >
                             {}
@@ -274,40 +317,55 @@ export default function KitchenDisplayPage() {
                                 )}
                               </div>
 
-                              <div className={cn(
-                                "flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0",
-                                isUrgent
-                                  ? "bg-red-500/20 text-red-400"
-                                  : elapsed >= 10
-                                    ? "bg-amber-500/15 text-amber-400"
-                                    : "bg-white/10 text-white/40"
-                              )}>
+                              <div
+                                className={cn(
+                                  "flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0",
+                                  isUrgent
+                                    ? "bg-red-500/20 text-red-400"
+                                    : elapsed >= 10
+                                      ? "bg-amber-500/15 text-amber-400"
+                                      : "bg-white/10 text-white/40",
+                                )}
+                              >
                                 <Clock className="h-2.5 w-2.5" />
                                 {elapsed}m
                               </div>
                             </div>
 
                             {order.customerName && (
-                              <p className="text-[10px] text-white/35 -mt-1">{order.customerName}</p>
+                              <p className="text-[10px] text-white/35 -mt-1">
+                                {order.customerName}
+                              </p>
                             )}
 
                             {}
                             <ul className="space-y-1">
                               {((order.items as any[]) ?? []).map((item, i) => {
                                 const sizeName = item.size?.name ?? item.size ?? null;
-                                const mods: string[] = item.modifiers?.map((m: any) => m.name ?? m) ??
+                                const mods: string[] =
+                                  item.modifiers?.map((m: any) => m.name ?? m) ??
                                   (item.modifier ? [item.modifier] : []);
                                 return (
                                   <li key={i} className="flex items-start gap-1.5">
-                                    <span className="font-black text-amber-400 min-w-[20px] text-xs leading-snug">{item.quantity}×</span>
+                                    <span className="font-black text-amber-400 min-w-[20px] text-xs leading-snug">
+                                      {item.quantity}×
+                                    </span>
                                     <span className="text-xs leading-snug">
-                                      <span className="font-semibold">{item.name ?? item.product?.name}</span>
-                                      {sizeName && <span className="text-white/35 ml-1">({sizeName})</span>}
+                                      <span className="font-semibold">
+                                        {item.name ?? item.product?.name}
+                                      </span>
+                                      {sizeName && (
+                                        <span className="text-white/35 ml-1">({sizeName})</span>
+                                      )}
                                       {mods.length > 0 && (
-                                        <span className="text-white/35 ml-1">+{mods.join(", ")}</span>
+                                        <span className="text-white/35 ml-1">
+                                          +{mods.join(", ")}
+                                        </span>
                                       )}
                                       {item.note && (
-                                        <span className="block text-[10px] italic text-amber-400/70 mt-0.5">"{item.note}"</span>
+                                        <span className="block text-[10px] italic text-amber-400/70 mt-0.5">
+                                          "{item.note}"
+                                        </span>
                                       )}
                                     </span>
                                   </li>
@@ -324,11 +382,19 @@ export default function KitchenDisplayPage() {
                             {}
                             <button
                               data-testid={`kd-advance-${order.id}`}
-                              onClick={() => updateMutation.mutate({ id: order.id, kitchenStatus: STATUS_CONFIG[status].next as string })}
-                              disabled={updateMutation.isPending && updateMutation.variables?.id === order.id}
+                              onClick={() =>
+                                updateMutation.mutate({
+                                  id: order.id,
+                                  kitchenStatus: STATUS_CONFIG[status].next as string,
+                                })
+                              }
+                              disabled={
+                                updateMutation.isPending &&
+                                updateMutation.variables?.id === order.id
+                              }
                               className={cn(
                                 "w-full h-7 rounded-md text-xs font-black transition-all active:scale-95 disabled:opacity-40",
-                                cfg.btnClass
+                                cfg.btnClass,
                               )}
                             >
                               {cfg.nextLabel}

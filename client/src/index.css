@@ -342,6 +342,8 @@
 }
 .page-enter {
   animation: slide-up 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* `contain: layout` makes this element the containing block for fixed
+     descendants, so overlays that must track the viewport need a portal. */
   contain: layout style;
 }
 

@@ -60,7 +60,6 @@ export default function POS() {
           document.body,
         )}
 
-      {}
       {saleFlash &&
         createPortal(
           <div
@@ -78,7 +77,6 @@ export default function POS() {
           document.body,
         )}
 
-      {}
       {lastRemoved &&
         createPortal(
           <button

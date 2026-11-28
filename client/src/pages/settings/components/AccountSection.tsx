@@ -127,7 +127,6 @@ export function AccountSection({ ctl }: { ctl: SettingsController }) {
           </button>
         )}
       </div>
-      );
     </>
   );
 }

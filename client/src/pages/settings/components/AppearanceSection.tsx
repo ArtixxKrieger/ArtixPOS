@@ -79,7 +79,6 @@ export function AppearanceSection({ ctl }: { ctl: SettingsController }) {
           <ChevronRight className="h-4 w-4 text-muted-foreground/40 shrink-0" />
         </button>
       </div>
-      );
     </>
   );
 }

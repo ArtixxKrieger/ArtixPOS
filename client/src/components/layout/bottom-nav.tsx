@@ -2,12 +2,45 @@ import { useState, startTransition, useEffect, useMemo, useCallback, memo } from
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
-  Home, ShoppingCart, Clock, Package, Settings, BarChart3,
-  MoreHorizontal, ScrollText, ShieldCheck, Building2, Users,
-  UserCircle2, Wallet, AlarmClock, Tag, RotateCcw,
-  LayoutGrid, ChefHat, Truck, ShoppingBag, Timer, CalendarDays, UserCheck, BadgeCheck, DoorOpen, CreditCard,
-  ReceiptText, Gift, Banknote, FileCheck, Cpu, Warehouse, CalendarClock, BookLock, Wifi, Maximize, Minimize,
-  FlaskConical, Lock,
+  Home,
+  ShoppingCart,
+  Clock,
+  Package,
+  Settings,
+  BarChart3,
+  MoreHorizontal,
+  ScrollText,
+  ShieldCheck,
+  Building2,
+  Users,
+  UserCircle2,
+  Wallet,
+  AlarmClock,
+  Tag,
+  RotateCcw,
+  LayoutGrid,
+  ChefHat,
+  Truck,
+  ShoppingBag,
+  Timer,
+  CalendarDays,
+  UserCheck,
+  BadgeCheck,
+  DoorOpen,
+  CreditCard,
+  ReceiptText,
+  Gift,
+  Banknote,
+  FileCheck,
+  Cpu,
+  Warehouse,
+  CalendarClock,
+  BookLock,
+  Wifi,
+  Maximize,
+  Minimize,
+  FlaskConical,
+  Lock,
 } from "lucide-react";
 import { BranchSwitcher } from "./branch-switcher";
 import { usePendingOrders } from "@/hooks/use-pending-orders";
@@ -17,6 +50,12 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { getBusinessFeatures } from "@/lib/business-features";
 import { useBranchBusiness } from "@/hooks/use-branch-business";
+import {
+  FULLSCREEN_CHANGE_EVENTS,
+  getFullscreenElement,
+  isFullscreenSupported,
+  toggleFullscreen,
+} from "@/lib/fullscreen";
 
 const URL_TO_I18N_KEY: Record<string, string> = {
   "/": "nav.dashboard",
@@ -53,7 +92,10 @@ const URL_TO_I18N_KEY: Record<string, string> = {
   "/settings": "nav.settings",
 };
 
-const URL_NAV_CONFIG: Record<string, { defaultLabel: string; icon: React.ComponentType<{ className?: string }> }> = {
+const URL_NAV_CONFIG: Record<
+  string,
+  { defaultLabel: string; icon: React.ComponentType<{ className?: string }> }
+> = {
   "/": { defaultLabel: "Home", icon: Home },
   "/pos": { defaultLabel: "POS", icon: ShoppingCart },
   "/pending": { defaultLabel: "Pending", icon: Clock },
@@ -100,45 +142,64 @@ interface MoreNavItem {
 }
 
 const MORE_NAV_FULL: MoreNavItem[] = [
-  { url: "/kitchen",           category: "service",    cashierHidden: false, proOnly: true },
-  { url: "/tables",            category: "service",    cashierHidden: false, proOnly: true },
-  { url: "/appointments",      category: "service",    cashierHidden: false, proOnly: true },
-  { url: "/staff",             category: "operations", cashierHidden: true },
-  { url: "/rooms",             category: "operations", cashierHidden: false, proOnly: true },
-  { url: "/memberships",       category: "operations", cashierHidden: false, proOnly: true },
-  { url: "/shifts",            category: "operations", cashierHidden: false, proOnly: true },
-  { url: "/timeclock",         category: "operations", cashierHidden: false, proOnly: true },
-  { url: "/payroll",           category: "operations", cashierHidden: true, ownerOnly: true, proOnly: true },
-  { url: "/products",          category: "management", cashierHidden: true },
-  { url: "/ingredients",       category: "management", cashierHidden: true },
-  { url: "/inventory",         category: "management", cashierHidden: true },
-  { url: "/expiry",            category: "management", cashierHidden: true },
-  { url: "/customers",         category: "management", cashierHidden: true, proOnly: true },
-  { url: "/transactions",      category: "management", cashierHidden: true },
-  { url: "/discount-codes",    category: "management", cashierHidden: true, proOnly: true },
-  { url: "/loyalty",           category: "management", cashierHidden: true, proOnly: true },
-  { url: "/wifi-vouchers",     category: "management", cashierHidden: true, proOnly: true },
-  { url: "/refunds",           category: "management", cashierHidden: true, managerOnly: true },
-  { url: "/analytics",         category: "finance",    cashierHidden: true },
-  { url: "/expenses",          category: "finance",    cashierHidden: true, proOnly: true },
-  { url: "/suppliers",         category: "finance",    cashierHidden: true, proOnly: true },
-  { url: "/purchases",         category: "finance",    cashierHidden: true, proOnly: true },
-  { url: "/bir",               category: "finance",    cashierHidden: true, ownerOnly: true, proOnly: true },
-  { url: "/bir-audit-log",     category: "finance",    cashierHidden: true, ownerOnly: true, proOnly: true },
-  { url: "/hardware-settings", category: "tools",      cashierHidden: false },
-  { url: "/print-settings",    category: "tools",      cashierHidden: true, ownerOnly: true },
-  { url: "/billing",           category: "tools",      cashierHidden: true, ownerOnly: true },
-  { url: "/settings",          category: "tools",      cashierHidden: false },
+  { url: "/kitchen", category: "service", cashierHidden: false, proOnly: true },
+  { url: "/tables", category: "service", cashierHidden: false, proOnly: true },
+  { url: "/appointments", category: "service", cashierHidden: false, proOnly: true },
+  { url: "/staff", category: "operations", cashierHidden: true },
+  { url: "/rooms", category: "operations", cashierHidden: false, proOnly: true },
+  { url: "/memberships", category: "operations", cashierHidden: false, proOnly: true },
+  { url: "/shifts", category: "operations", cashierHidden: false, proOnly: true },
+  { url: "/timeclock", category: "operations", cashierHidden: false, proOnly: true },
+  { url: "/payroll", category: "operations", cashierHidden: true, ownerOnly: true, proOnly: true },
+  { url: "/products", category: "management", cashierHidden: true },
+  { url: "/ingredients", category: "management", cashierHidden: true },
+  { url: "/inventory", category: "management", cashierHidden: true },
+  { url: "/expiry", category: "management", cashierHidden: true },
+  { url: "/customers", category: "management", cashierHidden: true, proOnly: true },
+  { url: "/transactions", category: "management", cashierHidden: true },
+  { url: "/discount-codes", category: "management", cashierHidden: true, proOnly: true },
+  { url: "/loyalty", category: "management", cashierHidden: true, proOnly: true },
+  { url: "/wifi-vouchers", category: "management", cashierHidden: true, proOnly: true },
+  { url: "/refunds", category: "management", cashierHidden: true, managerOnly: true },
+  { url: "/analytics", category: "finance", cashierHidden: true },
+  { url: "/expenses", category: "finance", cashierHidden: true, proOnly: true },
+  { url: "/suppliers", category: "finance", cashierHidden: true, proOnly: true },
+  { url: "/purchases", category: "finance", cashierHidden: true, proOnly: true },
+  { url: "/bir", category: "finance", cashierHidden: true, ownerOnly: true, proOnly: true },
+  {
+    url: "/bir-audit-log",
+    category: "finance",
+    cashierHidden: true,
+    ownerOnly: true,
+    proOnly: true,
+  },
+  { url: "/hardware-settings", category: "tools", cashierHidden: false },
+  { url: "/print-settings", category: "tools", cashierHidden: true, ownerOnly: true },
+  { url: "/billing", category: "tools", cashierHidden: true, ownerOnly: true },
+  { url: "/settings", category: "tools", cashierHidden: false },
 ];
 
 const CATEGORY_ORDER: MoreCategory[] = ["service", "operations", "management", "finance", "tools"];
 
 const ADMIN_NAV = [
-  { label: "Overview",  url: "/admin",            icon: ShieldCheck, i18nKey: "nav.admin.overview" },
-  { label: "Branches",  url: "/admin/branches",   icon: Building2,   i18nKey: "nav.admin.branches" },
-  { label: "Team",      url: "/admin/users",       icon: Users,       i18nKey: "nav.admin.team",      proOnly: true },
-  { label: "Analytics", url: "/admin/analytics",  icon: BarChart3,   i18nKey: "nav.admin.analytics", proOnly: true },
-  { label: "Audit Log", url: "/admin/audit-logs", icon: ScrollText,  i18nKey: "nav.admin.auditLog",  ownerOnly: true, businessOnly: true },
+  { label: "Overview", url: "/admin", icon: ShieldCheck, i18nKey: "nav.admin.overview" },
+  { label: "Branches", url: "/admin/branches", icon: Building2, i18nKey: "nav.admin.branches" },
+  { label: "Team", url: "/admin/users", icon: Users, i18nKey: "nav.admin.team", proOnly: true },
+  {
+    label: "Analytics",
+    url: "/admin/analytics",
+    icon: BarChart3,
+    i18nKey: "nav.admin.analytics",
+    proOnly: true,
+  },
+  {
+    label: "Audit Log",
+    url: "/admin/audit-logs",
+    icon: ScrollText,
+    i18nKey: "nav.admin.auditLog",
+    ownerOnly: true,
+    businessOnly: true,
+  },
 ] as const;
 
 const ALL_SECONDARY_URLS = new Set([
@@ -164,16 +225,14 @@ export function BottomNav() {
   const { user } = useAuth();
   const { data: _settings } = useSettings();
   const { isFree, isPro, isBusiness } = useSubscription();
-  const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
+  const fullscreenSupported = isFullscreenSupported();
+  const [isFullscreen, setIsFullscreen] = useState(() => !!getFullscreenElement());
   useEffect(() => {
-    const handler = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", handler);
-    return () => document.removeEventListener("fullscreenchange", handler);
+    const handler = () => setIsFullscreen(!!getFullscreenElement());
+    FULLSCREEN_CHANGE_EVENTS.forEach((event) => document.addEventListener(event, handler));
+    return () =>
+      FULLSCREEN_CHANGE_EVENTS.forEach((event) => document.removeEventListener(event, handler));
   }, []);
-  function toggleFullscreen() {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen().catch(() => {});
-  }
 
   const role = user?.role ?? "cashier";
   const isCashier = role === "cashier";
@@ -181,82 +240,105 @@ export function BottomNav() {
   const isManagerOrAbove = role === "owner" || role === "manager";
   const isOwner = role === "owner";
 
-  const { businessType: branchBusinessType, businessSubType: branchBusinessSubType } = useBranchBusiness();
+  const { businessType: branchBusinessType, businessSubType: branchBusinessSubType } =
+    useBranchBusiness();
   const { hiddenUrls, essentialUrls, primaryNavUrls, labels } = useMemo(
     () => getBusinessFeatures(branchBusinessType, branchBusinessSubType),
     [branchBusinessType, branchBusinessSubType],
   );
 
-  const CATEGORY_LABELS = useMemo<Record<MoreCategory, string>>(() => ({
-    service:    t("nav.sections.service"),
-    operations: t("nav.sections.operations"),
-    management: t("nav.sections.management"),
-    finance:    t("nav.sections.financeAnalytics"),
-    tools:      t("nav.sections.tools"),
-  }), [t]);
+  const CATEGORY_LABELS = useMemo<Record<MoreCategory, string>>(
+    () => ({
+      service: t("nav.sections.service"),
+      operations: t("nav.sections.operations"),
+      management: t("nav.sections.management"),
+      finance: t("nav.sections.financeAnalytics"),
+      tools: t("nav.sections.tools"),
+    }),
+    [t],
+  );
 
-  const primaryNavItems = useMemo(() => [
-    { url: "/" as string },
-    { url: primaryNavUrls[0] as string },
-    { url: primaryNavUrls[1] as string },
-  ].map((item) => {
-    const config = URL_NAV_CONFIG[item.url] ?? { defaultLabel: item.url, icon: Home };
-    const i18nKey = URL_TO_I18N_KEY[item.url];
-    const translatedLabel = i18nKey ? t(i18nKey) : config.defaultLabel;
-    return {
-      url: item.url,
-      label: labels[item.url] ?? translatedLabel,
-      icon: config.icon,
-    };
-  }), [t, primaryNavUrls, labels]);
+  const primaryNavItems = useMemo(
+    () =>
+      [
+        { url: "/" as string },
+        { url: primaryNavUrls[0] as string },
+        { url: primaryNavUrls[1] as string },
+      ].map((item) => {
+        const config = URL_NAV_CONFIG[item.url] ?? { defaultLabel: item.url, icon: Home };
+        const i18nKey = URL_TO_I18N_KEY[item.url];
+        const translatedLabel = i18nKey ? t(i18nKey) : config.defaultLabel;
+        return {
+          url: item.url,
+          label: labels[item.url] ?? translatedLabel,
+          icon: config.icon,
+        };
+      }),
+    [t, primaryNavUrls, labels],
+  );
 
   const primaryNavUrlSet = useMemo(
     () => new Set(primaryNavItems.map((i) => i.url)),
     [primaryNavItems],
   );
 
-  const filteredMoreItems = useMemo(() => MORE_NAV_FULL.filter((i) => {
-    if (primaryNavUrlSet.has(i.url)) return false;
-    if (isFree && i.proOnly && !essentialUrls.has(i.url)) return false;
-    if (isCashier && i.cashierHidden) return false;
-    if (i.managerOnly && !isManagerOrAbove) return false;
-    if (i.ownerOnly && !isOwner) return false;
-    if (hiddenUrls.has(i.url)) return false;
-    return true;
-  }).map((item) => {
-    const config = URL_NAV_CONFIG[item.url] ?? { defaultLabel: item.url, icon: Home };
-    const i18nKey = URL_TO_I18N_KEY[item.url];
-    const translatedLabel = i18nKey ? t(i18nKey) : config.defaultLabel;
-    return {
-      url: item.url,
-      category: item.category,
-      label: labels[item.url] ?? translatedLabel,
-      icon: config.icon,
-    };
-  }), [primaryNavUrlSet, isFree, essentialUrls, isCashier, isManagerOrAbove, isOwner, hiddenUrls, labels, t]);
+  const filteredMoreItems = useMemo(
+    () =>
+      MORE_NAV_FULL.filter((i) => {
+        if (primaryNavUrlSet.has(i.url)) return false;
+        if (isFree && i.proOnly && !essentialUrls.has(i.url)) return false;
+        if (isCashier && i.cashierHidden) return false;
+        if (i.managerOnly && !isManagerOrAbove) return false;
+        if (i.ownerOnly && !isOwner) return false;
+        if (hiddenUrls.has(i.url)) return false;
+        return true;
+      }).map((item) => {
+        const config = URL_NAV_CONFIG[item.url] ?? { defaultLabel: item.url, icon: Home };
+        const i18nKey = URL_TO_I18N_KEY[item.url];
+        const translatedLabel = i18nKey ? t(i18nKey) : config.defaultLabel;
+        return {
+          url: item.url,
+          category: item.category,
+          label: labels[item.url] ?? translatedLabel,
+          icon: config.icon,
+        };
+      }),
+    [
+      primaryNavUrlSet,
+      isFree,
+      essentialUrls,
+      isCashier,
+      isManagerOrAbove,
+      isOwner,
+      hiddenUrls,
+      labels,
+      t,
+    ],
+  );
 
-  const grouped = useMemo(() => CATEGORY_ORDER
-    .map(cat => ({
-      category: cat,
-      label: CATEGORY_LABELS[cat],
-      items: filteredMoreItems.filter(i => i.category === cat),
-    }))
-    .filter(g => g.items.length > 0),
-  [filteredMoreItems, CATEGORY_LABELS]);
+  const grouped = useMemo(
+    () =>
+      CATEGORY_ORDER.map((cat) => ({
+        category: cat,
+        label: CATEGORY_LABELS[cat],
+        items: filteredMoreItems.filter((i) => i.category === cat),
+      })).filter((g) => g.items.length > 0),
+    [filteredMoreItems, CATEGORY_LABELS],
+  );
 
   const isMoreActive = ALL_SECONDARY_URLS.has(location) || location.startsWith("/admin");
   const primaryActiveIndex = primaryNavItems.findIndex((item) => item.url === location);
   const hasMore = filteredMoreItems.length > 0 || isAdminOrAbove;
-  const pillIndex = primaryActiveIndex !== -1
-    ? primaryActiveIndex
-    : isMoreActive
-      ? primaryNavItems.length
-      : -1;
+  const pillIndex =
+    primaryActiveIndex !== -1 ? primaryActiveIndex : isMoreActive ? primaryNavItems.length : -1;
 
-  const navigate = useCallback((url: string) => {
-    startTransition(() => setLocation(url));
-    setMoreOpen(false);
-  }, [setLocation]);
+  const navigate = useCallback(
+    (url: string) => {
+      startTransition(() => setLocation(url));
+      setMoreOpen(false);
+    },
+    [setLocation],
+  );
 
   return (
     <>
@@ -328,31 +410,31 @@ export function BottomNav() {
               opacity: pillIndex === -1 ? 0 : 1,
             }}
           >
-            <div className="w-full h-full rounded-[18px] relative overflow-hidden"
-            style={{ boxShadow: "0 4px 8px rgba(0,0,0,0.12), 0 0 16px rgba(0,0,0,0.06)" }}
-          >
-            {}
             <div
-              className="absolute inset-0 rounded-[18px] overflow-hidden"
-              style={{
-                backdropFilter: "blur(4px)",
-                WebkitBackdropFilter: "blur(4px)",
-                filter: "url(#liquid-glass-distortion)",
-                isolation: "isolate",
-              }}
-            />
-            {}
-            <div
-              className="absolute inset-0 rounded-[18px] dark:bg-white/10 bg-white/40"
-            />
-            {}
-            <div
-              className="absolute inset-0 rounded-[18px]"
-              style={{
-                boxShadow: "inset 1.5px 1.5px 1px rgba(255,255,255,0.65), inset -1px -1px 1px rgba(255,255,255,0.3)",
-              }}
-            />
-          </div>
+              className="w-full h-full rounded-[18px] relative overflow-hidden"
+              style={{ boxShadow: "0 4px 8px rgba(0,0,0,0.12), 0 0 16px rgba(0,0,0,0.06)" }}
+            >
+              {}
+              <div
+                className="absolute inset-0 rounded-[18px] overflow-hidden"
+                style={{
+                  backdropFilter: "blur(4px)",
+                  WebkitBackdropFilter: "blur(4px)",
+                  filter: "url(#liquid-glass-distortion)",
+                  isolation: "isolate",
+                }}
+              />
+              {}
+              <div className="absolute inset-0 rounded-[18px] dark:bg-white/10 bg-white/40" />
+              {}
+              <div
+                className="absolute inset-0 rounded-[18px]"
+                style={{
+                  boxShadow:
+                    "inset 1.5px 1.5px 1px rgba(255,255,255,0.65), inset -1px -1px 1px rgba(255,255,255,0.3)",
+                }}
+              />
+            </div>
           </div>
 
           {primaryNavItems.map((item) => {
@@ -431,26 +513,31 @@ export function BottomNav() {
             </div>
           )}
 
-          <div className="overflow-y-auto" style={{ maxHeight: "calc(72dvh - env(safe-area-inset-bottom, 0px))" }}>
-
-            <div className="px-4 pt-3 pb-1 flex gap-2">
-              <button
-                onClick={() => {
-                  setMoreOpen(false);
-                  setTimeout(() => toggleFullscreen(), 300);
-                }}
-                data-testid="btn-fullscreen-mobile"
-                className="flex-1 flex flex-col items-center justify-center gap-2 py-3.5 rounded-2xl border bg-muted/60 border-border text-foreground hover:bg-muted active:scale-95 transition-all duration-200"
-              >
-                {isFullscreen
-                  ? <Minimize className="h-5 w-5 text-muted-foreground" />
-                  : <Maximize className="h-5 w-5 text-muted-foreground" />
-                }
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  {isFullscreen ? "Exit Full" : "Fullscreen"}
-                </span>
-              </button>
-            </div>
+          <div
+            className="overflow-y-auto"
+            style={{ maxHeight: "calc(72dvh - env(safe-area-inset-bottom, 0px))" }}
+          >
+            {fullscreenSupported && (
+              <div className="px-4 pt-3 pb-1 flex gap-2">
+                <button
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setTimeout(() => toggleFullscreen(), 300);
+                  }}
+                  data-testid="btn-fullscreen-mobile"
+                  className="flex-1 flex flex-col items-center justify-center gap-2 py-3.5 rounded-2xl border bg-muted/60 border-border text-foreground hover:bg-muted active:scale-95 transition-all duration-200"
+                >
+                  {isFullscreen ? (
+                    <Minimize className="h-5 w-5 text-muted-foreground" />
+                  ) : (
+                    <Maximize className="h-5 w-5 text-muted-foreground" />
+                  )}
+                  <span className="text-[11px] font-semibold text-muted-foreground">
+                    {isFullscreen ? "Exit Full" : "Fullscreen"}
+                  </span>
+                </button>
+              </div>
+            )}
 
             {grouped.map((group) => (
               <div key={group.category} className="px-4 pt-4 pb-1">
@@ -474,7 +561,9 @@ export function BottomNav() {
                         ].join(" ")}
                       >
                         <Icon className="h-5 w-5 shrink-0" />
-                        <span className="text-[10px] font-medium text-center leading-tight px-1 w-full line-clamp-2 break-words">{item.label}</span>
+                        <span className="text-[10px] font-medium text-center leading-tight px-1 w-full line-clamp-2 break-words">
+                          {item.label}
+                        </span>
                       </button>
                     );
                   })}
@@ -489,11 +578,12 @@ export function BottomNav() {
                 </p>
                 <div className="grid grid-cols-4 gap-2">
                   {ADMIN_NAV.map((item) => {
-                    if ('ownerOnly' in item && item.ownerOnly && !isOwner) return null;
+                    if ("ownerOnly" in item && item.ownerOnly && !isOwner) return null;
                     const Icon = item.icon;
                     const isActive = location === item.url;
-                    const needsPro = ('proOnly' in item) && item.proOnly && !isPro;
-                    const needsBusiness = ('businessOnly' in item) && item.businessOnly && !isBusiness;
+                    const needsPro = "proOnly" in item && item.proOnly && !isPro;
+                    const needsBusiness =
+                      "businessOnly" in item && item.businessOnly && !isBusiness;
                     return (
                       <button
                         key={item.url}
@@ -507,14 +597,18 @@ export function BottomNav() {
                         ].join(" ")}
                       >
                         <Icon className="h-5 w-5 shrink-0" />
-                        <span className="text-[10px] font-medium text-center leading-tight px-1 w-full line-clamp-2 break-words">{t(item.i18nKey)}</span>
+                        <span className="text-[10px] font-medium text-center leading-tight px-1 w-full line-clamp-2 break-words">
+                          {t(item.i18nKey)}
+                        </span>
                         {(needsPro || needsBusiness) && (
-                          <span className={[
-                            "absolute top-1.5 right-1.5 text-[7px] font-bold px-1 py-[1px] rounded-full",
-                            needsBusiness
-                              ? "bg-violet-500/20 text-violet-600 dark:text-violet-400"
-                              : "bg-amber-500/20 text-amber-600 dark:text-amber-400",
-                          ].join(" ")}>
+                          <span
+                            className={[
+                              "absolute top-1.5 right-1.5 text-[7px] font-bold px-1 py-[1px] rounded-full",
+                              needsBusiness
+                                ? "bg-violet-500/20 text-violet-600 dark:text-violet-400"
+                                : "bg-amber-500/20 text-amber-600 dark:text-amber-400",
+                            ].join(" ")}
+                          >
                             {needsBusiness ? "BIZ" : "PRO"}
                           </span>
                         )}

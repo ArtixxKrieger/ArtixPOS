@@ -29,13 +29,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSettings } from "@/hooks/use-settings";
 import { formatCurrency } from "@/lib/format";
-import {
-  insertMembershipPlanSchema,
-  insertMembershipSchema,
-  type MembershipPlan,
-  type Membership,
-  type Customer,
-} from "@shared/schema";
+import { insertMembershipPlanSchema, insertMembershipSchema } from "@shared/validation";
+import type { MembershipPlan, Membership, Customer } from "@shared/schema";
 import {
   BadgeCheck,
   Plus,

@@ -113,6 +113,8 @@ async function run() {
       "role_permissions",
       "tenant_subscriptions",
       "subscription_payments",
+      "staff_schedules",
+      "payroll_audit_log",
     ]) {
       await queryWithRetry(client, `
         ALTER TABLE public.${t} ENABLE ROW LEVEL SECURITY;
@@ -242,6 +244,20 @@ async function run() {
         WITH CHECK (user_id IN (SELECT public.current_tenant_user_ids()));
     `);
 
+    // ── 8b. user_sessions (RLS on, NOT forced) ────────────────────────────
+    // Mirrors `revoked_tokens`: sessions are read during authentication, often
+    // before a tenant context exists, so FORCE would make those lookups return
+    // nothing. The policy still confines reads to the caller's tenant once a
+    // context is established.
+    console.log("[rls] 8b/9 — user_sessions");
+    await queryWithRetry(client, `
+      ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
+      DROP POLICY IF EXISTS tenant_isolation ON public.user_sessions;
+      CREATE POLICY tenant_isolation ON public.user_sessions
+        USING  (user_id IN (SELECT public.current_tenant_user_ids()))
+        WITH CHECK (user_id IN (SELECT public.current_tenant_user_ids()));
+    `);
+
     // ── 9. FK indexes ──────────────────────────────────────────────────────
     console.log("[rls] 9/9 — FK indexes");
     await client.query(`
@@ -250,6 +266,10 @@ async function run() {
       CREATE INDEX IF NOT EXISTS idx_appointments_customer_id ON public.appointments(customer_id);
       CREATE INDEX IF NOT EXISTS idx_appointments_staff_id    ON public.appointments(staff_id);
       CREATE INDEX IF NOT EXISTS idx_appointments_room_id     ON public.appointments(room_id);
+      -- RLS predicates on the tables added above
+      CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id    ON public.user_sessions(user_id);
+      CREATE INDEX IF NOT EXISTS idx_staff_schedules_tenant   ON public.staff_schedules(tenant_id);
+      CREATE INDEX IF NOT EXISTS idx_payroll_audit_tenant     ON public.payroll_audit_log(tenant_id);
     `);
 
     console.log("\n[rls] ✓ All RLS policies applied successfully.");

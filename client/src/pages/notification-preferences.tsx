@@ -1,7 +1,8 @@
 import { useLocation } from "wouter";
 import { ChevronLeft, Bell, Truck, PackageX, CalendarClock, Wifi } from "lucide-react";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
-import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from "@shared/schema";
+import { DEFAULT_NOTIFICATION_PREFERENCES } from "@shared/feature-flags";
+import type { NotificationPreferences } from "@shared/schema";
 
 type PrefKey = keyof NotificationPreferences;
 

@@ -16,7 +16,8 @@ import {
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
-import { insertDiscountCodeSchema, type DiscountCode } from "@shared/schema";
+import { insertDiscountCodeSchema } from "@shared/validation";
+import type { DiscountCode } from "@shared/schema";
 import { z } from "zod";
 import {
   Tag,

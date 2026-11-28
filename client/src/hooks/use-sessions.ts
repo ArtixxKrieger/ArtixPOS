@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { apiGet, apiRequest } from "@/lib/api";
 
 export interface ActiveSession {
   id: string;
@@ -18,10 +18,7 @@ const QK = ["sessions"] as const;
 export function useSessions() {
   return useQuery<ActiveSession[]>({
     queryKey: QK,
-    queryFn: async () => {
-      const res = await api.get<ActiveSession[]>("/api/sessions");
-      return res.data;
-    },
+    queryFn: () => apiGet<ActiveSession[]>("/api/sessions"),
     staleTime: 30_000,
   });
 }
@@ -29,7 +26,7 @@ export function useSessions() {
 export function useRevokeSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (sessionId: string) => api.delete(`/api/sessions/${sessionId}`),
+    mutationFn: (sessionId: string) => apiRequest("DELETE", `/api/sessions/${sessionId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: QK });
     },
@@ -40,7 +37,7 @@ export function useRevokeSession() {
 export function useRevokeAllOtherSessions() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.delete("/api/sessions"),
+    mutationFn: () => apiRequest("DELETE", "/api/sessions"),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: QK });
     },

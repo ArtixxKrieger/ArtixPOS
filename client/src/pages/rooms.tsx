@@ -23,7 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { insertServiceRoomSchema, type ServiceRoom } from "@shared/schema";
+import { insertServiceRoomSchema } from "@shared/validation";
+import type { ServiceRoom } from "@shared/schema";
 import { DoorOpen, Plus, Edit, Trash2, CheckCircle2, XCircle, Wrench } from "lucide-react";
 
 import { useSettings } from "@/hooks/use-settings";

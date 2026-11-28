@@ -1,4 +1,5 @@
 import { lazy } from "react";
+import { clearShellCaches } from "@/lib/stale-cache";
 
 /**
  * Wraps React.lazy() with automatic recovery for stale-deployment
@@ -40,16 +41,15 @@ function lazyWithRetry<T extends { default: React.ComponentType<any> }>(
         sessionStorage.setItem(RECOVERY_KEY, "1");
       } catch {}
 
-      // Nuke the SW and all caches so the reload gets a clean slate.
+      // Unregister the SW so the reload bypasses it entirely, and drop the shell
+      // caches. The immutable asset cache is kept — wiping it would also discard
+      // the vendor bundle and make the reload far more expensive.
       try {
         if ("serviceWorker" in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
           await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
         }
-        if (window.caches) {
-          const keys = await caches.keys().catch(() => [] as string[]);
-          await Promise.all(keys.map((k) => caches.delete(k).catch(() => false)));
-        }
+        await clearShellCaches();
       } catch {}
 
       // One clean reload.  The never-resolving promise swallows the
@@ -67,7 +67,9 @@ export const Products = lazyWithRetry(() => import("@/pages/products"));
 export const Analytics = lazyWithRetry(() => import("@/pages/analytics"));
 export const PendingOrders = lazyWithRetry(() => import("@/pages/pending-orders"));
 export const Settings = lazyWithRetry(() => import("@/pages/settings"));
-export const NotificationPreferences = lazyWithRetry(() => import("@/pages/notification-preferences"));
+export const NotificationPreferences = lazyWithRetry(
+  () => import("@/pages/notification-preferences"),
+);
 export const Transactions = lazyWithRetry(() => import("@/pages/transactions"));
 export const AdminIndex = lazyWithRetry(() => import("@/pages/admin/index"));
 export const AdminBranches = lazyWithRetry(() => import("@/pages/admin/branches"));

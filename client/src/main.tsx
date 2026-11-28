@@ -4,6 +4,7 @@ import "./index.css";
 import "./i18n";
 import { initErrorCapture } from "@/lib/error-capture";
 import { restoreImmersive } from "@/lib/fullscreen";
+import { clearShellCaches } from "@/lib/stale-cache";
 
 // Start capturing errors before React renders so nothing is missed
 initErrorCapture();
@@ -67,17 +68,14 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.addEventListener("message", (event) => {
       if (event.data?.type === "SW_ASSET_404") {
         // A hashed chunk returned 404 — the SW already deleted SHELL_CACHE.
-        // Clear all remaining caches here so the next load gets fresh assets.
+        // Drop the remaining shell caches so the next load gets fresh HTML, but
+        // KEEP the immutable asset cache: it still holds the vendor bundle, and
+        // discarding it makes every user re-download ~1.1 MB after a deploy.
         // DO NOT trigger a reload: lazyWithRetry (lazy-pages.ts) is the sole
         // reload mechanism for chunk errors. If both fired independently they
         // would double-reload on every new deployment, giving users 4-6 total
         // page loads instead of 1.
-        if (window.caches) {
-          caches
-            .keys()
-            .then((keys) => Promise.all(keys.map((k) => caches.delete(k).catch(() => {}))))
-            .catch(() => {});
-        }
+        void clearShellCaches();
       }
     });
 

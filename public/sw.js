@@ -15,15 +15,23 @@
 //   would detect the user was unauthenticated and redirect back to /login,
 //   creating an infinite redirect loop in the PWA.
 //
+// v15 changes:
+//   The navigation network-first timeout was removed.  On a slow mobile
+//   connection the 3-second cap regularly expired mid-deploy, so the SW
+//   served the PREVIOUS deployment's HTML.  That stale HTML points at hashed
+//   chunk files the new deployment has already deleted, producing
+//   stale HTML → 404 → cache wipe → full reload → re-download of every chunk.
+//   Now a navigation only falls back to cache when the network actually fails;
+//   a slow network waits (correct HTML) instead of starting the reload cycle.
+//   The asset cache is also pruned on activate instead of growing forever:
+//   every deploy adds ~60 new hashed files, and unbounded Cache Storage gets
+//   evicted wholesale by iOS Safari, which would also drop the offline data.
+//
 // v13 changes:
 //   Navigation strategy changed from stale-while-revalidate to network-first
-//   with a 3-second timeout + cache fallback.  This guarantees users always
-//   receive fresh HTML (with current hashed asset URLs) after a new Vercel
-//   deployment, eliminating the stale-HTML → stale-chunk-URL → 404 →
-//   lazyWithRetry reload cycle that was causing 1-2 unexpected reloads after
-//   sign-in on every new production deployment.
+//   with a 3-second timeout + cache fallback.
 
-const CACHE_VERSION = "v14";
+const CACHE_VERSION = "v15";
 const SHELL_CACHE   = `artix-shell-${CACHE_VERSION}`;
 const ASSET_CACHE   = `artix-assets-${CACHE_VERSION}`;
 const FONT_CACHE    = `artix-fonts-${CACHE_VERSION}`;
@@ -56,7 +64,9 @@ self.addEventListener("activate", (event) => {
           .filter((k) => !ALL_CACHES.includes(k))
           .map((k) => caches.delete(k))
       )
-    ).then(() => self.clients.claim())
+    )
+      .then(() => pruneCache(ASSET_CACHE, MAX_ASSET_ENTRIES))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -145,6 +155,22 @@ async function cacheResponse(cacheName, request, response) {
   try {
     const cache = await caches.open(cacheName);
     await cache.put(request, response.clone());
+  } catch (_) {}
+}
+
+// Keep Cache Storage bounded. Hashed filenames accumulate on every deploy, and
+// an oversized cache is evicted wholesale by some browsers (Safari), taking the
+// app's offline data with it.
+const MAX_ASSET_ENTRIES = 300;
+
+async function pruneCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length <= maxEntries) return;
+    // Cache.keys() is insertion order, so the surplus is the oldest entries.
+    const excess = keys.length - maxEntries;
+    await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key).catch(() => false)));
   } catch (_) {}
 }
 
@@ -281,7 +307,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 5. Navigation requests — network-first with 3-second timeout, cache fallback
+  // 5. Navigation requests — network-first, cache fallback on failure
   //
   // Auth pages (/login, /onboarding, etc.) ALWAYS go to network — never
   // cached, never served from shell cache.  Without this, a slow/failed
@@ -303,19 +329,16 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         const cache = await caches.open(SHELL_CACHE);
 
-        // Attempt a network fetch with a 3-second hard timeout
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3000);
+        // No timeout: fall back to the cached shell only when the network
+        // genuinely fails.  A slow-but-successful response must win, otherwise
+        // the user boots the previous deployment and every chunk 404s.
         try {
-          const res = await fetch(req, { signal: controller.signal });
-          clearTimeout(timer);
+          const res = await fetch(req);
           if (res.ok) {
             cache.put(req, res.clone()).catch(() => {});
             return res;
           }
-        } catch (_) {
-          clearTimeout(timer);
-        }
+        } catch (_) {}
 
         // Network failed or timed out — fall back to cached shell
         const cached =

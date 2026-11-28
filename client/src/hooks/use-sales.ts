@@ -152,7 +152,11 @@ export function useCreateSale() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error((body as any)?.message ?? `Server error ${res.status}`);
+        const err = new Error((body as any)?.message ?? `Server error ${res.status}`) as Error & {
+          code?: string;
+        };
+        if (typeof (body as any)?.code === "string") err.code = (body as any).code;
+        throw err;
       }
 
       let result: ReturnType<(typeof api.sales.create.responses)[201]["parse"]>;
@@ -163,7 +167,7 @@ export function useCreateSale() {
       }
       return result;
     },
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       queryClient.setQueriesData({ queryKey: [BASE_URL] }, (old: any[] | undefined) => [
         result,
         ...(old ?? []),
@@ -172,6 +176,7 @@ export function useCreateSale() {
       if (fresh) setCached(BASE_URL, fresh);
 
       // Optimistically add the new sale to the dashboard stats immediately
+      const hadStatsInMemory = !!queryClient.getQueryData(["/api/dashboard/stats"]);
       queryClient.setQueryData<any>(["/api/dashboard/stats"], (old: any) => {
         if (!old || !Array.isArray(old.todaySales)) return old;
         const updated = { ...old, todaySales: [result, ...old.todaySales] };
@@ -181,6 +186,18 @@ export function useCreateSale() {
         setCached(statsDayIdbKey(), updated).catch(() => {});
         return updated;
       });
+      if (!hadStatsInMemory) {
+        // Dashboard isn't mounted right now, so its first paint will come from
+        // the IndexedDB snapshot. Patch that too, otherwise the new sale is
+        // missing for a beat and the totals look stale.
+        const idbStats = await getCached<any>(statsDayIdbKey());
+        if (idbStats && Array.isArray(idbStats.todaySales)) {
+          await setCached(statsDayIdbKey(), {
+            ...idbStats,
+            todaySales: [result, ...idbStats.todaySales],
+          });
+        }
+      }
       // Also invalidate so a fresh fetch happens in the background
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });

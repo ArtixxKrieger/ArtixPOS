@@ -32,12 +32,11 @@ export function registerPendingOrderRoutes(app: Express): void {
           ? ((req.body as Record<string, unknown>).idempotencyKey as string)
           : undefined;
       const idemTenantId = (req.user as Record<string, unknown> | undefined)?.tenantId as
-        | string
-        | undefined;
+        string | undefined;
 
       if (rawIdempotencyKey && idemTenantId) {
         const idemCacheKey = `idem:po:${idemTenantId}:${rawIdempotencyKey}`;
-        const cached = cache.get<object>(idemCacheKey);
+        const cached = await cache.getAsync<object>(idemCacheKey);
         if (cached) {
           return res.status(201).json(cached);
         }
@@ -199,7 +198,7 @@ export function registerPendingOrderRoutes(app: Express): void {
 
       if (rawIdempotencyKey && idemTenantId) {
         const idemCacheKey = `idem:po:${idemTenantId}:${rawIdempotencyKey}`;
-        cache.set(idemCacheKey, responseBody, IDEM_TTL_MS);
+        await cache.setAsync(idemCacheKey, responseBody, IDEM_TTL_MS);
       }
 
       res.status(201).json(responseBody);

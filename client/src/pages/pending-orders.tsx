@@ -2,6 +2,7 @@ import {
   usePendingOrders,
   useDeletePendingOrder,
   useUpdatePendingOrder,
+  bumpPendingOrdersEpoch,
 } from "@/hooks/use-pending-orders";
 import { useCreateSale } from "@/hooks/use-sales";
 import { useSettings } from "@/hooks/use-settings";
@@ -24,6 +25,9 @@ import { Input } from "@/components/ui/input";
 import { useState, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
+import { patchCached } from "@/lib/offline-db";
+
+const PENDING_URL = api.pendingOrders.list.path;
 
 interface OrderItem {
   quantity: number;
@@ -119,6 +123,9 @@ export default function PendingOrders() {
   const handleComplete = (order: PendingOrder) => {
     if (submittingRef.current.has(order.id)) return;
     submittingRef.current.add(order.id);
+    // Discard any in-flight list refresh that predates this finalize —
+    // it would otherwise re-add the order we are about to remove.
+    bumpPendingOrdersEpoch();
 
     const paidAmount = Number(payments[order.id] ?? order.paymentAmount ?? "0");
     const total = parseNumeric(order.total || "0");
@@ -176,8 +183,34 @@ export default function PendingOrders() {
       {
         onSuccess: () => {
           submittingRef.current.delete(order.id);
+          // The server soft-deletes the order inline, so drop it from the
+          // offline snapshot too — otherwise the next mount re-reads
+          // IndexedDB, shows the finalized order again, and a second Finalize
+          // tap creates a duplicate sale.
+          patchCached<any>(PENDING_URL, (prev) =>
+            Array.isArray(prev) ? prev.filter((o: any) => o.id !== order.id) : [],
+          ).catch(() => {});
+          queryClient.invalidateQueries({ queryKey: [PENDING_URL] });
+          queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/sales"] });
         },
         onError: (err: any) => {
+          // The order is already finalized (or gone) server-side, so this
+          // cached row is stale. Drop it instead of restoring it — restoring
+          // would let the cashier finalize (and bill) the same order twice.
+          if (
+            err?.code === "PENDING_ORDER_ALREADY_FINALIZED" ||
+            err?.code === "PENDING_ORDER_GONE"
+          ) {
+            submittingRef.current.delete(order.id);
+            patchCached<any>(PENDING_URL, (prev) =>
+              Array.isArray(prev) ? prev.filter((o: any) => o.id !== order.id) : [],
+            ).catch(() => {});
+            queryClient.invalidateQueries({ queryKey: [PENDING_URL] });
+            queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+            queryClient.invalidateQueries({ queryKey: ["/api/sales"] });
+            return;
+          }
           restore();
         },
       },

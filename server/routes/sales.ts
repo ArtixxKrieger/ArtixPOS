@@ -35,8 +35,10 @@ async function getRolePermCached(tenantId: string, role: string) {
 
 export function registerSaleRoutes(app: Express): void {
   app.get(api.sales.list.path, requireAuth, async (req, res) => {
-    const { limit, offset, startDate, endDate, includeVoided, status } =
-      req.query as Record<string, string>;
+    const { limit, offset, startDate, endDate, includeVoided, status } = req.query as Record<
+      string,
+      string
+    >;
     if (startDate && !isValidDate(startDate))
       return res.status(400).json({ message: "Invalid startDate format" });
     if (endDate && !isValidDate(endDate))
@@ -149,7 +151,7 @@ export function registerSaleRoutes(app: Express): void {
       const idemTid = getTenantId(req);
       if (rawIdemKey && idemTid) {
         const ck = `idem:sale:${idemTid}:${rawIdemKey}`;
-        const hit = cache.get<object>(ck);
+        const hit = await cache.getAsync<object>(ck);
         if (hit) return res.status(201).json(hit);
       }
 
@@ -186,6 +188,32 @@ export function registerSaleRoutes(app: Express): void {
         !fromPendingOrder &&
         rawItems.length > 0 &&
         rawItems.every((item) => item?.product?.id != null);
+
+      // Re-finalize guard. A finalized pending order is soft-deleted (and
+      // stamped with its saleId), so any second Finalize tap — typically from a
+      // stale offline list — must replay the original sale instead of creating
+      // another one. Each tap carries its own idempotency key, so the key guard
+      // above cannot catch this.
+      if (fromPendingOrder && pendingOrderId) {
+        const state = await storage.getPendingOrderFinalizationState(pendingOrderId, uid);
+        if (state.status === "finalized") {
+          const existing =
+            state.saleId != null && state.saleId > 0
+              ? await storage.getSaleById(state.saleId, uid)
+              : undefined;
+          if (existing) return res.status(201).json(existing);
+          return res.status(409).json({
+            code: "PENDING_ORDER_ALREADY_FINALIZED",
+            message: "This order was already finalized.",
+          });
+        }
+        if (state.status === "missing") {
+          return res.status(409).json({
+            code: "PENDING_ORDER_GONE",
+            message: "This order was already finalized or discarded.",
+          });
+        }
+      }
 
       const saleUser = req.user;
       let requestedDiscount = parseFloat(input.discount || "0");
@@ -246,7 +274,8 @@ export function registerSaleRoutes(app: Express): void {
 
         if (missingProduct) {
           return res.status(400).json({
-            message: "One or more items could not be verified against the catalog. Please refresh and try again.",
+            message:
+              "One or more items could not be verified against the catalog. Please refresh and try again.",
           });
         }
 
@@ -254,12 +283,13 @@ export function registerSaleRoutes(app: Express): void {
           const perm = await getRolePermCached(saleUser.tenantId, saleUser.role);
           if (perm && perm.maxDiscountPercent != null && perm.maxDiscountPercent < 100) {
             const discountAmt = requestedDiscount + requestedLoyalty;
-            if (recomputedSubtotal > 0 && (discountAmt / recomputedSubtotal) * 100 > perm.maxDiscountPercent) {
-              return res
-                .status(403)
-                .json({
-                  message: `Discount exceeds your allowed maximum of ${perm.maxDiscountPercent}%`,
-                });
+            if (
+              recomputedSubtotal > 0 &&
+              (discountAmt / recomputedSubtotal) * 100 > perm.maxDiscountPercent
+            ) {
+              return res.status(403).json({
+                message: `Discount exceeds your allowed maximum of ${perm.maxDiscountPercent}%`,
+              });
             }
           }
         }
@@ -271,8 +301,14 @@ export function registerSaleRoutes(app: Express): void {
         const discountRatio = recomputedSubtotal > 0 ? discountedSubtotal / recomputedSubtotal : 1;
         const recomputedTax = isScPwd
           ? 0
-          : perItem.reduce((acc, { itemSubtotal, rate }) => acc + itemSubtotal * discountRatio * (rate / 100), 0);
-        const clampedLoyalty = Math.min(Math.max(requestedLoyalty, 0), discountedSubtotal + recomputedTax);
+          : perItem.reduce(
+              (acc, { itemSubtotal, rate }) => acc + itemSubtotal * discountRatio * (rate / 100),
+              0,
+            );
+        const clampedLoyalty = Math.min(
+          Math.max(requestedLoyalty, 0),
+          discountedSubtotal + recomputedTax,
+        );
         const recomputedTotal = Math.max(0, discountedSubtotal + recomputedTax - clampedLoyalty);
 
         const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -293,11 +329,9 @@ export function registerSaleRoutes(app: Express): void {
             const discountAmt = requestedDiscount + requestedLoyalty;
             const subtotalAmt = parseFloat(input.subtotal || "0");
             if (subtotalAmt > 0 && (discountAmt / subtotalAmt) * 100 > perm.maxDiscountPercent) {
-              return res
-                .status(403)
-                .json({
-                  message: `Discount exceeds your allowed maximum of ${perm.maxDiscountPercent}%`,
-                });
+              return res.status(403).json({
+                message: `Discount exceeds your allowed maximum of ${perm.maxDiscountPercent}%`,
+              });
             }
           }
         }
@@ -321,14 +355,24 @@ export function registerSaleRoutes(app: Express): void {
         branchId: enforcedBranch,
       });
 
-      // If this sale completes a pending order, delete it inline — saves one
-      // full HTTP round-trip vs. the client calling DELETE /api/pending-orders/:id
-      // as a follow-up. Do it before responding so the queue is already cleared
-      // by the time the client re-fetches.
+      // If this sale completes a pending order, stamp the saleId and delete it
+      // inline — saves one full HTTP round-trip vs. the client calling
+      // DELETE /api/pending-orders/:id as a follow-up. The stamp is what lets a
+      // replayed Finalize return this same sale instead of creating a duplicate.
       if (pendingOrderId) {
-        storage.deletePendingOrder(pendingOrderId, uid).catch((e) =>
-          console.error(`[sale] inline pending-order delete failed for ${pendingOrderId}:`, e),
-        );
+        await storage
+          .updatePendingOrder(pendingOrderId, uid, { saleId: sale.id } as any)
+          .catch((e) =>
+            console.error(`[sale] pending-order saleId stamp failed for ${pendingOrderId}:`, e),
+          );
+        // Awaited on purpose: the client re-fetches the list as soon as it gets
+        // this response, and a fire-and-forget delete lets that fetch return
+        // the just-finalized order — which the cashier would finalize again.
+        await storage
+          .deletePendingOrder(pendingOrderId, uid)
+          .catch((e) =>
+            console.error(`[sale] inline pending-order delete failed for ${pendingOrderId}:`, e),
+          );
       }
 
       cache.del(dashboardCacheKey(uid, getActiveBranchId(req)));
@@ -336,7 +380,7 @@ export function registerSaleRoutes(app: Express): void {
 
       // Store idempotency result so a sync-queue replay returns the same sale
       if (rawIdemKey && idemTid) {
-        cache.set(`idem:sale:${idemTid}:${rawIdemKey}`, sale, IDEM_TTL_MS);
+        await cache.setAsync(`idem:sale:${idemTid}:${rawIdemKey}`, sale, IDEM_TTL_MS);
       }
 
       // Send the response first — everything below is post-response background work.
@@ -417,7 +461,8 @@ export function registerSaleRoutes(app: Express): void {
     const voidReason = typeof req.body?.reason === "string" ? req.body.reason.trim() : undefined;
     if (!voidReason) {
       return res.status(400).json({
-        message: "A void reason is required to keep the BIR audit trail complete. Please state why this transaction is being voided.",
+        message:
+          "A void reason is required to keep the BIR audit trail complete. Please state why this transaction is being voided.",
       });
     }
     const id = Number(req.params.id);
@@ -426,11 +471,14 @@ export function registerSaleRoutes(app: Express): void {
     const saleTimestamp = await getSaleTimestamp(id);
 
     if (saleTimestamp) {
-      const saleMs      = new Date(saleTimestamp).getTime();
+      const saleMs = new Date(saleTimestamp).getTime();
       const closedShifts = await getClosedShiftsForUser(uid);
       const lockedByShift = closedShifts.some(
-        (s) => s.openedAt && s.closedAt &&
-          saleMs >= new Date(s.openedAt).getTime() && saleMs <= new Date(s.closedAt).getTime(),
+        (s) =>
+          s.openedAt &&
+          s.closedAt &&
+          saleMs >= new Date(s.openedAt).getTime() &&
+          saleMs <= new Date(s.closedAt).getTime(),
       );
       if (lockedByShift) {
         return res.status(409).json({

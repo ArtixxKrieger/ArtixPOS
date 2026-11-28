@@ -1,9 +1,5 @@
 import { db } from "../../db";
-import {
-  pendingOrders,
-  type PendingOrder,
-  type InsertPendingOrder,
-} from "@shared/schema";
+import { pendingOrders, type PendingOrder, type InsertPendingOrder } from "@shared/schema";
 import { eq, and, isNull, inArray, desc, sql, type SQL } from "drizzle-orm";
 import { getTenantUserIds } from "./base";
 
@@ -36,13 +32,24 @@ export async function getPendingOrders(
   }
 }
 
-export async function getPendingOrder(id: number, userId: string): Promise<PendingOrder | undefined> {
+export async function getPendingOrder(
+  id: number,
+  userId: string,
+): Promise<PendingOrder | undefined> {
   try {
     const userIds = await getTenantUserIds(userId);
     const conditions =
       userIds.length === 1
-        ? and(eq(pendingOrders.id, id), eq(pendingOrders.userId, userIds[0]), isNull(pendingOrders.deletedAt))
-        : and(eq(pendingOrders.id, id), inArray(pendingOrders.userId, userIds), isNull(pendingOrders.deletedAt));
+        ? and(
+            eq(pendingOrders.id, id),
+            eq(pendingOrders.userId, userIds[0]),
+            isNull(pendingOrders.deletedAt),
+          )
+        : and(
+            eq(pendingOrders.id, id),
+            inArray(pendingOrders.userId, userIds),
+            isNull(pendingOrders.deletedAt),
+          );
     const [order] = await db.select().from(pendingOrders).where(conditions);
     return order;
   } catch (error) {
@@ -98,6 +105,39 @@ export async function deletePendingOrder(id: number, userId: string): Promise<vo
   } catch (error) {
     console.error("Error deleting pending order:", error);
     throw error;
+  }
+}
+
+export type PendingOrderFinalizationState =
+  | { status: "active" }
+  | { status: "finalized"; saleId: number | null }
+  | { status: "missing" }
+  | { status: "unknown" };
+
+/**
+ * Reads the finalization state of a pending order *including* soft-deleted rows.
+ * A finalized order is soft-deleted server-side, so without this a stale client
+ * list (offline IndexedDB cache) lets the cashier tap Finalize a second time and
+ * each tap carries a *different* idempotency key — producing two sales for one
+ * bill. "unknown" means the lookup itself failed, so callers must not block.
+ */
+export async function getPendingOrderFinalizationState(
+  id: number,
+  userId: string,
+): Promise<PendingOrderFinalizationState> {
+  try {
+    const userIds = await getTenantUserIds(userId);
+    const [row] = await db
+      .select({ saleId: pendingOrders.saleId, deletedAt: pendingOrders.deletedAt })
+      .from(pendingOrders)
+      .where(and(eq(pendingOrders.id, id), inArray(pendingOrders.userId, userIds)));
+    if (!row) return { status: "missing" };
+    if (row.deletedAt != null || row.saleId != null)
+      return { status: "finalized", saleId: row.saleId ?? null };
+    return { status: "active" };
+  } catch (error) {
+    console.error("Error reading pending order finalization state:", error);
+    return { status: "unknown" };
   }
 }
 

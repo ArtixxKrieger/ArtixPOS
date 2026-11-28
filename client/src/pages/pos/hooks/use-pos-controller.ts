@@ -25,7 +25,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "wouter";
 import { useGridCols } from "./use-grid-cols";
-import { getQuickAmounts } from "../utils";
+import { getQuickAmounts, isDuplicateCheckout } from "../utils";
 
 export function usePosController() {
   const { data: products = [], isLoading: _isLoading } = useProducts();
@@ -109,6 +109,12 @@ export function usePosController() {
   const [pillBouncing, setPillBouncing] = useState(false);
 
   const prevCartCountRef = useRef(0);
+
+  // Guards against a double-tap on "Complete Order". The cart is cleared
+  // synchronously inside handleCheckout but React may not have re-rendered
+  // before the second tap lands, so the button's disabled state can't be
+  // trusted on its own — and two taps mean two orders and two sales.
+  const lastSubmitRef = useRef<{ signature: string; at: number } | null>(null);
 
   useEffect(() => {
     if (cartCount > prevCartCountRef.current) {
@@ -460,6 +466,12 @@ export function usePosController() {
     if (isCashPayment && numericPayment < actualTotal) {
       return;
     }
+
+    // Same cart submitted twice inside the double-tap window → ignore. A new
+    // order has a different signature, so fast back-to-back sales still work.
+    const signature = `${cart.map((i) => `${i.cartId}:${i.quantity}`).join("|")}@${actualTotal}`;
+    if (isDuplicateCheckout(lastSubmitRef.current, signature, Date.now())) return;
+    lastSubmitRef.current = { signature, at: Date.now() };
 
     const loyaltyPointsPerUnit = parseNumeric(settings?.loyaltyPointsPerUnit || "1");
     const pointsEarned = Math.floor(subtotal * loyaltyPointsPerUnit);

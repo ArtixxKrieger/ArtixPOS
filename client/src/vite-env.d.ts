@@ -1,5 +1,3 @@
-
-
 interface BluetoothCharacteristicProperties {
   write: boolean;
   writeWithoutResponse: boolean;
@@ -54,3 +52,6 @@ interface USBOutTransferResult {
   readonly bytesWritten: number;
   readonly status: "ok" | "stall" | "babble";
 }
+
+/** Short build id injected by vite.config.ts (see `define`). */
+declare const __APP_BUILD__: string;

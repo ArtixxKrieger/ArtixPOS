@@ -4,6 +4,7 @@ import { CameraScannerModal } from "@/components/camera-scanner-modal";
 import { BillSplitDialog } from "@/components/bill-split-dialog";
 import { QuickAddProductDialog } from "@/components/quick-add-product-dialog";
 import { usePosController } from "./hooks/use-pos-controller";
+import { useFullscreen } from "@/hooks/use-fullscreen";
 import { ProductArea } from "./components/ProductArea";
 import { DesktopCartSidebar } from "./components/DesktopCartSidebar";
 import { MobileCartPill } from "./components/MobileCartPill";
@@ -13,6 +14,7 @@ import { CustomerPickerDialog } from "./components/CustomerPickerDialog";
 
 export default function POS() {
   const ctl = usePosController();
+  const { isImmersiveMode } = useFullscreen();
   const {
     isMobile,
     milestone,
@@ -43,7 +45,14 @@ export default function POS() {
   return (
     <div
       className="flex gap-5 page-enter"
-      style={{ height: isMobile ? "calc(100dvh - 196px)" : "calc(100dvh - 132px)" }}
+      style={{
+        height: isMobile
+          ? // 196px = 52px header + 40px page padding + 104px nav padding
+            isImmersiveMode
+            ? "calc(100dvh - 56px)"
+            : "calc(100dvh - 196px)"
+          : "calc(100dvh - 132px)",
+      }}
     >
       {milestone &&
         createPortal(

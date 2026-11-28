@@ -361,7 +361,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { user, logout, isLoggingOut } = useAuth();
   const { isFree, isPro, isBusiness } = useSubscription();
-  const { isFullscreen, toggleFullscreen, canToggle: canToggleFullscreen } = useFullscreen();
+  const {
+    isFullscreen,
+    isImmersiveMode,
+    toggleFullscreen,
+    canToggle: canToggleFullscreen,
+  } = useFullscreen();
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
@@ -779,6 +784,20 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </div>
 
       <BottomNav />
+
+      {isImmersiveMode && (
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          data-testid="btn-exit-immersive"
+          aria-label="Exit fullscreen"
+          title="Exit fullscreen"
+          className="md:hidden fixed right-2 z-[1100] h-9 w-9 rounded-full flex items-center justify-center bg-black/55 text-white/90 backdrop-blur-sm border border-white/15 shadow-lg active:scale-95 transition-transform"
+          style={{ top: "calc(env(safe-area-inset-top, 0px) + 8px)" }}
+        >
+          <Minimize className="h-4 w-4" />
+        </button>
+      )}
 
       <div
         className="md:hidden fixed left-0 right-0 z-[60] flex justify-center items-end pointer-events-none"

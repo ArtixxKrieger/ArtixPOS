@@ -304,6 +304,14 @@ html.immersive [data-immersive-hide] {
   display: none !important;
 }
 
+/* The main element reserves space for the fixed bottom nav; drop it while
+   that nav is hidden, otherwise immersive mode leaves a ~104px dead band. */
+@media (max-width: 767px) {
+  html.immersive main {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+  }
+}
+
 /* ─── Scrollbar hide ──────────────────────────────────────────────────────── */
 .scrollbar-hide {
   scrollbar-width: none;

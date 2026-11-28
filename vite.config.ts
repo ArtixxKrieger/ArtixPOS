@@ -2,8 +2,18 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
+// Short, human-checkable id of the deployed bundle (shown in Settings).
+const BUILD_ID =
+  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ??
+  process.env.GITHUB_SHA?.slice(0, 7) ??
+  process.env.CF_PAGES_COMMIT_SHA?.slice(0, 7) ??
+  "dev";
+
 export default defineConfig({
   base: "/",
+  define: {
+    __APP_BUILD__: JSON.stringify(BUILD_ID),
+  },
   plugins: [react()],
   resolve: {
     alias: {

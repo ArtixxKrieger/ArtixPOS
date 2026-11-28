@@ -26,6 +26,7 @@ export default function SettingsPage() {
       <AccountSection ctl={ctl} />
       <p className="text-center text-[10px] text-muted-foreground/40 pt-2 pb-4">
         ArtixPOS · Business OS
+        {import.meta.env.PROD ? ` · ${__APP_BUILD__}` : ""}
       </p>
       <ActiveSessionsSheet ctl={ctl} />
       <HelpSheet ctl={ctl} />

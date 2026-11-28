@@ -59,12 +59,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useSubscription } from "@/hooks/use-subscription";
 import { getBusinessFeatures } from "@/lib/business-features";
 import { useBranchBusiness } from "@/hooks/use-branch-business";
-import {
-  FULLSCREEN_CHANGE_EVENTS,
-  getFullscreenElement,
-  isFullscreenSupported,
-  toggleFullscreen,
-} from "@/lib/fullscreen";
+import { useFullscreen } from "@/hooks/use-fullscreen";
 
 const NAV_SECTIONS = [
   {
@@ -366,14 +361,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { user, logout, isLoggingOut } = useAuth();
   const { isFree, isPro, isBusiness } = useSubscription();
-  const fullscreenSupported = isFullscreenSupported();
-  const [isFullscreen, setIsFullscreen] = useState(() => !!getFullscreenElement());
-  useEffect(() => {
-    const handler = () => setIsFullscreen(!!getFullscreenElement());
-    FULLSCREEN_CHANGE_EVENTS.forEach((event) => document.addEventListener(event, handler));
-    return () =>
-      FULLSCREEN_CHANGE_EVENTS.forEach((event) => document.removeEventListener(event, handler));
-  }, []);
+  const { isFullscreen, toggleFullscreen, canToggle: canToggleFullscreen } = useFullscreen();
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
@@ -622,9 +610,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   </div>
                 )}
                 <NotificationBell />
-                {fullscreenSupported && (
+                {canToggleFullscreen && (
                   <button
-                    onClick={() => toggleFullscreen()}
+                    onClick={toggleFullscreen}
                     aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
                     data-testid="btn-fullscreen-collapsed"
                     title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
@@ -652,10 +640,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                {fullscreenSupported && (
+                {canToggleFullscreen && (
                   <div className="flex gap-1.5">
                     <button
-                      onClick={() => toggleFullscreen()}
+                      onClick={toggleFullscreen}
                       data-testid="btn-fullscreen"
                       title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
                       className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-[12px] font-medium border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-200"
@@ -722,6 +710,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         style={{ overscrollBehavior: "none" }}
       >
         <header
+          data-immersive-hide
           className="md:hidden sticky top-0 z-[1000] glass-header"
           style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
         >
@@ -742,9 +731,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
               </p>
             </div>
 
-            {fullscreenSupported && (
+            {canToggleFullscreen && (
               <button
-                onClick={() => toggleFullscreen()}
+                onClick={toggleFullscreen}
                 data-testid="btn-fullscreen-header"
                 title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
                 className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-200"

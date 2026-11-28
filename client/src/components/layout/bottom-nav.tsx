@@ -1,4 +1,4 @@
-import { useState, startTransition, useEffect, useMemo, useCallback, memo } from "react";
+import { useState, startTransition, useMemo, useCallback, memo } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
@@ -40,7 +40,6 @@ import {
   Maximize,
   Minimize,
   FlaskConical,
-  Lock,
 } from "lucide-react";
 import { BranchSwitcher } from "./branch-switcher";
 import { usePendingOrders } from "@/hooks/use-pending-orders";
@@ -50,12 +49,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { getBusinessFeatures } from "@/lib/business-features";
 import { useBranchBusiness } from "@/hooks/use-branch-business";
-import {
-  FULLSCREEN_CHANGE_EVENTS,
-  getFullscreenElement,
-  isFullscreenSupported,
-  toggleFullscreen,
-} from "@/lib/fullscreen";
+import { useFullscreen } from "@/hooks/use-fullscreen";
 
 const URL_TO_I18N_KEY: Record<string, string> = {
   "/": "nav.dashboard",
@@ -225,14 +219,7 @@ export function BottomNav() {
   const { user } = useAuth();
   const { data: _settings } = useSettings();
   const { isFree, isPro, isBusiness } = useSubscription();
-  const fullscreenSupported = isFullscreenSupported();
-  const [isFullscreen, setIsFullscreen] = useState(() => !!getFullscreenElement());
-  useEffect(() => {
-    const handler = () => setIsFullscreen(!!getFullscreenElement());
-    FULLSCREEN_CHANGE_EVENTS.forEach((event) => document.addEventListener(event, handler));
-    return () =>
-      FULLSCREEN_CHANGE_EVENTS.forEach((event) => document.removeEventListener(event, handler));
-  }, []);
+  const { isFullscreen, toggleFullscreen, canToggle: canToggleFullscreen } = useFullscreen();
 
   const role = user?.role ?? "cashier";
   const isCashier = role === "cashier";
@@ -395,6 +382,7 @@ export function BottomNav() {
       </svg>
 
       <nav
+        data-immersive-hide
         className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex justify-center pointer-events-none"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 6px)" }}
       >
@@ -517,7 +505,7 @@ export function BottomNav() {
             className="overflow-y-auto"
             style={{ maxHeight: "calc(72dvh - env(safe-area-inset-bottom, 0px))" }}
           >
-            {fullscreenSupported && (
+            {canToggleFullscreen && (
               <div className="px-4 pt-3 pb-1 flex gap-2">
                 <button
                   onClick={() => {

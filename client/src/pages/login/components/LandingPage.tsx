@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import type { Dispatch, MutableRefObject, ReactNode, RefObject, SetStateAction } from "react";
 import type { TFunction } from "i18next";
 import { DARK, type AuthMode } from "../constants";
@@ -10,7 +11,11 @@ import { LandingHero } from "./LandingHero";
 import { LandingHowItWorks } from "./LandingHowItWorks";
 import { LandingPricing } from "./LandingPricing";
 import { LandingSecurity } from "./LandingSecurity";
-import { LandingShowcase } from "./LandingShowcase";
+// Below-the-fold showcase; it is the only consumer of framer-motion, so loading
+// it on demand keeps ~130 KB of animation code off the initial login paint.
+const LandingShowcase = lazy(() =>
+  import("./LandingShowcase").then((m) => ({ default: m.LandingShowcase })),
+);
 import { LandingStats } from "./LandingStats";
 import { LoginPanel } from "./LoginPanel";
 
@@ -72,7 +77,9 @@ export function LandingPage(props: LandingPageProps) {
         }}
       />
 
-      <LandingShowcase {...props} />
+      <Suspense fallback={<div style={{ height: "56rem", background: DARK }} />}>
+        <LandingShowcase {...props} />
+      </Suspense>
 
       <div
         style={{

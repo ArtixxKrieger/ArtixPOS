@@ -1,26 +1,63 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import {
   FULLSCREEN_CHANGE_EVENTS,
+  IMMERSIVE_CHANGE_EVENT,
   getFullscreenElement,
   isFullscreenSupported,
+  isImmersive,
+  isStandaloneDisplay,
+  restoreImmersive,
+  setImmersive,
   toggleFullscreen,
 } from "../client/src/lib/fullscreen";
 
 type FakeElement = Record<string, unknown>;
 
 function installDocument(element: FakeElement = {}, overrides: Record<string, unknown> = {}) {
+  const classes = new Set<string>();
   const doc = {
     fullscreenElement: null,
     webkitFullscreenElement: null,
-    documentElement: element,
+    documentElement: {
+      classList: {
+        contains: (c: string) => classes.has(c),
+        add: (c: string) => classes.add(c),
+        toggle: (c: string, on?: boolean) => {
+          if (on) classes.add(c);
+          else classes.delete(c);
+        },
+      },
+      ...element,
+    },
     ...overrides,
   };
   (globalThis as { document?: unknown }).document = doc;
-  return doc;
+  return { doc, classes };
+}
+
+function installBrowser({ standalone = false } = {}) {
+  const store = new Map<string, string>();
+  const dispatched: string[] = [];
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => store.set(k, v),
+  };
+  (globalThis as { navigator?: unknown }).navigator = { userAgent: "test", standalone };
+  (globalThis as { window?: unknown }).window = {
+    matchMedia: () => ({ matches: standalone }),
+    dispatchEvent: (e: Event) => {
+      dispatched.push(e.type);
+      return true;
+    },
+  };
+  return { store, dispatched };
 }
 
 afterEach(() => {
   delete (globalThis as { document?: unknown }).document;
+  delete (globalThis as { localStorage?: unknown }).localStorage;
+  delete (globalThis as { navigator?: unknown }).navigator;
+  delete (globalThis as { window?: unknown }).window;
 });
 
 describe("isFullscreenSupported", () => {
@@ -53,13 +90,23 @@ describe("getFullscreenElement", () => {
   });
 });
 
-describe("toggleFullscreen", () => {
-  it("does not throw on a browser without fullscreen support", async () => {
+describe("isStandaloneDisplay", () => {
+  it("is true in an installed app (no chrome left to hide)", () => {
+    installBrowser({ standalone: true });
     installDocument();
-    await expect(toggleFullscreen()).resolves.toBeUndefined();
+    expect(isStandaloneDisplay()).toBe(true);
   });
 
-  it("requests fullscreen on the document element", async () => {
+  it("is false in a normal browser tab", () => {
+    installBrowser();
+    installDocument();
+    expect(isStandaloneDisplay()).toBe(false);
+  });
+});
+
+describe("toggleFullscreen", () => {
+  it("requests native fullscreen when the API exists", async () => {
+    installBrowser();
     const requestFullscreen = vi.fn(() => Promise.resolve());
     installDocument({ requestFullscreen });
     await toggleFullscreen();
@@ -67,6 +114,7 @@ describe("toggleFullscreen", () => {
   });
 
   it("uses the webkit API when the standard one is missing", async () => {
+    installBrowser();
     const webkitRequestFullscreen = vi.fn(() => Promise.resolve());
     installDocument({ webkitRequestFullscreen });
     await toggleFullscreen();
@@ -74,6 +122,7 @@ describe("toggleFullscreen", () => {
   });
 
   it("exits instead of requesting when already fullscreen", async () => {
+    installBrowser();
     const requestFullscreen = vi.fn(() => Promise.resolve());
     const exitFullscreen = vi.fn(() => Promise.resolve());
     installDocument({ requestFullscreen }, { fullscreenElement: {} as Element, exitFullscreen });
@@ -83,8 +132,39 @@ describe("toggleFullscreen", () => {
   });
 
   it("swallows a rejected request (no user gesture / sandboxed frame)", async () => {
+    installBrowser();
     installDocument({ requestFullscreen: vi.fn(() => Promise.reject(new Error("denied"))) });
     await expect(toggleFullscreen()).resolves.toBeUndefined();
+  });
+
+  it("falls back to immersive mode when the API is missing", async () => {
+    const { dispatched } = installBrowser();
+    const { classes } = installDocument();
+    await toggleFullscreen();
+    expect(classes.has("immersive")).toBe(true);
+    expect(dispatched).toContain(IMMERSIVE_CHANGE_EVENT);
+    await toggleFullscreen();
+    expect(classes.has("immersive")).toBe(false);
+  });
+});
+
+describe("immersive persistence", () => {
+  it("persists the preference and restores it on unsupported browsers", () => {
+    const { store } = installBrowser();
+    const { classes } = installDocument();
+    setImmersive(true);
+    expect(store.get("artixpos_immersive")).toBe("1");
+    classes.delete("immersive");
+    restoreImmersive();
+    expect(isImmersive()).toBe(true);
+  });
+
+  it("does not persist on browsers that have native fullscreen", () => {
+    installBrowser();
+    localStorage.setItem("artixpos_immersive", "1");
+    const { classes } = installDocument({ requestFullscreen: vi.fn() });
+    restoreImmersive();
+    expect(classes.has("immersive")).toBe(false);
   });
 });
 

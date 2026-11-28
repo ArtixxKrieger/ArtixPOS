@@ -4,9 +4,7 @@ import path from "path";
 
 export default defineConfig({
   base: "/",
-  plugins: [
-    react(),
-  ],
+  plugins: [react()],
   resolve: {
     alias: {
       "@": path.resolve(process.cwd(), "client", "src"),
@@ -45,14 +43,36 @@ export default defineConfig({
           // Heavy, page-specific libraries — split into their own cached chunks
           // so they are only downloaded when the relevant page is first visited.
           // These libraries are standalone (no shared createContext TDZ issues).
-          if (id.includes("node_modules/recharts") || id.includes("node_modules/victory-")) {
+          // recharts plus its private dependency tree (verified to have no other
+          // importers) — otherwise these land in `vendor` and load eagerly for a
+          // chart package that only two analytics pages use.
+          if (
+            /node_modules\/(recharts|victory|victory-vendor|d3-[a-z-]+|internmap|decimal\.js-light)\//.test(
+              id,
+            )
+          ) {
             return "chunk-recharts";
           }
-          if (id.includes("node_modules/jspdf") || id.includes("node_modules/jspdf-autotable")) {
+          // jspdf's whole dependency subtree must travel with it. Matching only
+          // jspdf left html2canvas/canvg/core-js/pako behind in `vendor`, where
+          // they were downloaded eagerly for a PDF button on one admin page.
+          if (
+            /node_modules\/(jspdf|jspdf-autotable|html2canvas|canvg|css-line-break|text-segmentation|fflate|fast-png|pako|iobuffer|dompurify|rgbcolor|stackblur-canvas|svg-pathdata|raf|core-js|regenerator-runtime|@babel\/runtime)\//.test(
+              id,
+            )
+          ) {
             return "chunk-pdf";
           }
           if (id.includes("node_modules/exceljs")) {
             return "chunk-excel";
+          }
+          // Animation libraries are used only by the desktop marketing landing,
+          // which is lazily mounted — keep them out of the eager vendor chunk.
+          if (/node_modules\/(gsap)\//.test(id)) {
+            return "chunk-gsap";
+          }
+          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) {
+            return "chunk-motion";
           }
           if (id.includes("node_modules/")) {
             return "vendor";
@@ -110,9 +130,8 @@ export default defineConfig({
     // Drop console.log in production to shave a few KB and improve perf
     drop: process.env.NODE_ENV === "production" ? ["console", "debugger"] : [],
     // Pure annotation — tree-shake React.createElement in JSX
-    pure: process.env.NODE_ENV === "production"
-      ? ["console.log", "console.debug", "console.info"]
-      : [],
+    pure:
+      process.env.NODE_ENV === "production" ? ["console.log", "console.debug", "console.info"] : [],
     legalComments: "none",
   },
 });

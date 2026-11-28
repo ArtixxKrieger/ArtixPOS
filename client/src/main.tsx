@@ -3,22 +3,41 @@ import App from "./App";
 import "./index.css";
 import "./i18n";
 import { initErrorCapture } from "@/lib/error-capture";
+import { restoreImmersive } from "@/lib/fullscreen";
 
 // Start capturing errors before React renders so nothing is missed
 initErrorCapture();
+// Re-apply the saved immersive preference before the first paint.
+restoreImmersive();
 
 function dismissSplash() {
   const splash = document.getElementById("app-splash");
   if (!splash) return;
   splash.classList.add("sp-hiding");
-  splash.addEventListener("animationend", () => { try { splash.remove(); } catch (_) {} }, { once: true });
+  splash.addEventListener(
+    "animationend",
+    () => {
+      try {
+        splash.remove();
+      } catch (_) {}
+    },
+    { once: true },
+  );
 
-  setTimeout(() => { try { splash.remove(); } catch (_) {} }, 3000);
+  setTimeout(() => {
+    try {
+      splash.remove();
+    } catch (_) {}
+  }, 3000);
 }
 
 function forceDismissSplash() {
   const splash = document.getElementById("app-splash");
-  if (splash) { try { splash.remove(); } catch (_) {} }
+  if (splash) {
+    try {
+      splash.remove();
+    } catch (_) {}
+  }
 }
 
 window.addEventListener("pageshow", (event) => {
@@ -29,7 +48,6 @@ window.addEventListener("pageshow", (event) => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
-
     const root = document.getElementById("root");
     if (root && root.childElementCount > 0) {
       forceDismissSplash();
@@ -46,8 +64,7 @@ const _shouldRegisterSW = "serviceWorker" in navigator && !_isLocalhost && !impo
 
 if ("serviceWorker" in navigator) {
   if (_shouldRegisterSW) {
-
-navigator.serviceWorker.addEventListener("message", (event) => {
+    navigator.serviceWorker.addEventListener("message", (event) => {
       if (event.data?.type === "SW_ASSET_404") {
         // A hashed chunk returned 404 — the SW already deleted SHELL_CACHE.
         // Clear all remaining caches here so the next load gets fresh assets.
@@ -56,7 +73,8 @@ navigator.serviceWorker.addEventListener("message", (event) => {
         // would double-reload on every new deployment, giving users 4-6 total
         // page loads instead of 1.
         if (window.caches) {
-          caches.keys()
+          caches
+            .keys()
             .then((keys) => Promise.all(keys.map((k) => caches.delete(k).catch(() => {}))))
             .catch(() => {});
         }
@@ -67,7 +85,6 @@ navigator.serviceWorker.addEventListener("message", (event) => {
       navigator.serviceWorker
         .register("/sw.js")
         .then((reg) => {
-
           if (reg.waiting) reg.waiting.postMessage("SKIP_WAITING");
           reg.addEventListener("updatefound", () => {
             const installing = reg.installing;
@@ -83,13 +100,13 @@ navigator.serviceWorker.addEventListener("message", (event) => {
         .catch(() => {});
     });
   } else {
-
     navigator.serviceWorker
       .getRegistrations()
       .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
       .catch(() => {});
     if (window.caches) {
-      caches.keys()
+      caches
+        .keys()
         .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
         .catch(() => {});
     }
@@ -110,12 +127,16 @@ if (import.meta.env.DEV) {
   window.addEventListener("offline", () => {
     blockPing = true;
     if (unblockTimer) clearTimeout(unblockTimer);
-    unblockTimer = setTimeout(() => { blockPing = false; }, 120_000);
+    unblockTimer = setTimeout(() => {
+      blockPing = false;
+    }, 120_000);
   });
 
   window.addEventListener("online", () => {
     if (unblockTimer) clearTimeout(unblockTimer);
-    unblockTimer = setTimeout(() => { blockPing = false; }, 12_000);
+    unblockTimer = setTimeout(() => {
+      blockPing = false;
+    }, 12_000);
   });
 }
 

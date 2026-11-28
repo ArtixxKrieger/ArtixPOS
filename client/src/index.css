@@ -296,6 +296,14 @@
   contain-intrinsic-size: 0 88px;
 }
 
+/* ─── Immersive mode (fullscreen fallback) ────────────────────────────────
+   Used where the Fullscreen API is unavailable (iOS Safari). Hides the app's
+   own header and bottom nav so content can use the whole screen.
+   ─────────────────────────────────────────────────────────────────────────── */
+html.immersive [data-immersive-hide] {
+  display: none !important;
+}
+
 /* ─── Scrollbar hide ──────────────────────────────────────────────────────── */
 .scrollbar-hide {
   scrollbar-width: none;

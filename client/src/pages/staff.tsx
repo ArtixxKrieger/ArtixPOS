@@ -319,7 +319,6 @@ export default function StaffPage() {
       if (ctx?.previous) queryClient.setQueryData(["/api/service-staff"], ctx.previous);
     },
     onSuccess: () => {
-      undefined;
       setConfirmDelete(undefined);
     },
   });

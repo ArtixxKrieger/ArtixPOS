@@ -105,7 +105,6 @@ export default function TablesPage() {
 
   function handleSubmit() {
     if (!form.name.trim()) {
-      undefined;
       return;
     }
     if (editing) updateMutation.mutate({ id: editing.id, data: form });

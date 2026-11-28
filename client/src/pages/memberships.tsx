@@ -350,7 +350,7 @@ function PlanCard({
 }
 
 const memberFormSchema = insertMembershipSchema.extend({
-  customerId: z.number({ required_error: "Customer is required" }),
+  customerId: z.number({ error: "Customer is required" }),
   planName: z.string().min(1),
   startDate: z.string().min(1),
 });

@@ -79,7 +79,7 @@ export function registerPayrollEntryRoutes(app: Express) {
         res.status(201).json(entry);
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },

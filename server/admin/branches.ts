@@ -110,7 +110,10 @@ export function registerAdminBranchRoutes(app: Express) {
             timezone: z.string().optional().nullable(),
             taxRate: z.string().optional().nullable(),
             openingHours: z
-              .record(z.object({ open: z.string(), close: z.string(), closed: z.boolean() }))
+              .record(
+                z.string(),
+                z.object({ open: z.string(), close: z.string(), closed: z.boolean() }),
+              )
               .optional()
               .nullable(),
             isActive: z.boolean().optional().default(true),
@@ -154,7 +157,7 @@ export function registerAdminBranchRoutes(app: Express) {
         res.status(201).json({ ...branch, autoSelected: allBranches.length === 1 });
       } catch (err: unknown) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },
@@ -257,7 +260,7 @@ export function registerAdminBranchRoutes(app: Express) {
         res.json({ ok: true, productsCreated, tablesCreated, template: template.label });
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },
@@ -396,7 +399,7 @@ export function registerAdminBranchRoutes(app: Express) {
         });
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },
@@ -429,6 +432,7 @@ export function registerAdminBranchRoutes(app: Express) {
             taxRate: z.string().optional().nullable(),
             openingHours: z
               .record(
+                z.string(),
                 z.object({
                   open: z.string(),
                   close: z.string(),
@@ -455,7 +459,7 @@ export function registerAdminBranchRoutes(app: Express) {
         res.json(branch);
       } catch (err: unknown) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },

@@ -58,7 +58,7 @@ const formSchema = insertExpenseSchema.extend({
 });
 
 function ExpenseForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: () => void }) {
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { category: "General", description: "", amount: "" },
   });
@@ -123,6 +123,7 @@ function ExpenseForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: (
               <FormControl>
                 <Input
                   {...field}
+                  value={field.value as string | number | undefined}
                   type="number"
                   step="0.01"
                   placeholder="0.00"

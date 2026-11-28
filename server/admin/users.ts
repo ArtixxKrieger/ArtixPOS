@@ -162,7 +162,7 @@ export function registerAdminUserRoutes(app: Express) {
         res.status(201).json({ ...newUser, staffPin: undefined, branches: input.branchIds });
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },
@@ -205,7 +205,7 @@ export function registerAdminUserRoutes(app: Express) {
         res.json({ ...updated, passwordHash: undefined });
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },
@@ -338,7 +338,7 @@ export function registerAdminUserRoutes(app: Express) {
         res.json({ ok: true, isBanned: updated.isBanned });
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },
@@ -367,7 +367,7 @@ export function registerAdminUserRoutes(app: Express) {
         res.json({ ok: true });
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },
@@ -443,7 +443,7 @@ export function registerAdminUserRoutes(app: Express) {
         res.json({ token, activeBranchId: branchId });
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },

@@ -48,7 +48,7 @@ import {
   Percent,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { type BranchForm, branchEditSchema, branchSchema } from "../branch-schema";
 import { ColorPicker } from "../components/ColorPicker";
 import { ColorPreview } from "../components/ColorPreview";
@@ -86,8 +86,16 @@ export function BranchFormDialog({
 
   const isEditing = !!branch;
 
+  // Two schemas share one form: the edit variant makes businessType optional, so the
+  // resolver union collapses to a single shape here rather than branching the form type.
+  const resolver = zodResolver(isEditing ? branchEditSchema : branchSchema) as unknown as Resolver<
+    BranchForm,
+    unknown,
+    BranchForm
+  >;
+
   const form = useForm<BranchForm>({
-    resolver: zodResolver(isEditing ? branchEditSchema : branchSchema),
+    resolver,
     defaultValues: {
       name: branch?.name ?? "",
       address: branch?.address ?? "",

@@ -1,4 +1,3 @@
-
 import type { Express } from "express";
 import { z } from "zod";
 import { hashPassword, verifyPassword } from "../crypto";
@@ -38,12 +37,15 @@ const pinAttempts = new Map<string, { count: number; resetAt: number }>();
 function _getPinAttempts(userId: string): number {
   const entry = pinAttempts.get(userId);
   if (!entry) return 0;
-  if (Date.now() > entry.resetAt) { pinAttempts.delete(userId); return 0; }
+  if (Date.now() > entry.resetAt) {
+    pinAttempts.delete(userId);
+    return 0;
+  }
   return entry.count;
 }
 
 function incrementPinAttempts(userId: string): number {
-  const now   = Date.now();
+  const now = Date.now();
   const entry = pinAttempts.get(userId) ?? { count: 0, resetAt: now + PIN_LOCK_MINUTES * 60_000 };
   entry.count += 1;
   pinAttempts.set(userId, entry);
@@ -55,7 +57,6 @@ function clearPinAttempts(userId: string): void {
 }
 
 export function registerStaffPinRoutes(app: Express): void {
-
   app.get("/api/staff-pin/roster", async (req, res) => {
     try {
       const branchId = Number(req.query.branchId);
@@ -68,20 +69,23 @@ export function registerStaffPinRoutes(app: Express): void {
 
       const roster = await getStaffRoster(tenantId, branchId);
       res.json(roster);
-    } catch { res.status(500).json({ message: "Server error" }); }
+    } catch {
+      res.status(500).json({ message: "Server error" });
+    }
   });
 
   app.post("/api/staff-pin/login", bruteForceGuard, async (req, res) => {
     try {
-      const { userId, pin, branchId } = z.object({
-        userId:   z.string(),
-        pin:      z.string().min(4).max(6),
-        branchId: z.number().int().positive(),
-      }).parse(req.body);
+      const { userId, pin, branchId } = z
+        .object({
+          userId: z.string(),
+          pin: z.string().min(4).max(6),
+          branchId: z.number().int().positive(),
+        })
+        .parse(req.body);
 
       const user = await getUserForPin(userId);
-      if (!user || user.isBanned)
-        return res.status(401).json({ message: "Invalid PIN" });
+      if (!user || user.isBanned) return res.status(401).json({ message: "Invalid PIN" });
 
       if (user.role === "manager" && !user.staffPin)
         return res.status(403).json({ message: "Please use the regular login for your account." });
@@ -97,13 +101,15 @@ export function registerStaffPinRoutes(app: Express): void {
       }
 
       if (!user.staffPin) {
-        return res.status(401).json({ message: "No PIN set. Ask your manager to set one for you." });
+        return res
+          .status(401)
+          .json({ message: "No PIN set. Ask your manager to set one for you." });
       }
 
       const valid = await verifyPassword(pin, user.staffPin);
       if (!valid) {
         recordFailedAttempt(getIp(req));
-        const attempts  = incrementPinAttempts(userId);
+        const attempts = incrementPinAttempts(userId);
         const remaining = MAX_PIN_ATTEMPTS - attempts;
 
         if (attempts >= MAX_PIN_ATTEMPTS) {
@@ -139,14 +145,19 @@ export function registerStaffPinRoutes(app: Express): void {
         timeLog = await createClockIn(userId, branchId);
       }
 
-      const jti   = crypto.randomUUID();
+      const jti = crypto.randomUUID();
       const token = jwt.sign(
         {
           jti,
-          id: user.id, name: user.name, email: user.email,
-          avatar: user.avatar, provider: user.provider,
-          tenantId: user.tenantId, role: user.role,
-          activeBranchId: branchId, pinSession: true,
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          avatar: user.avatar,
+          provider: user.provider,
+          tenantId: user.tenantId,
+          role: user.role,
+          activeBranchId: branchId,
+          pinSession: true,
         },
         getJwtSecret(),
         { expiresIn: "8h" },
@@ -168,8 +179,7 @@ export function registerStaffPinRoutes(app: Express): void {
   app.post("/api/staff-pin/clockout", requireAuth, async (req, res) => {
     try {
       const user = req.user as any;
-      if (!user?.pinSession)
-        return res.status(400).json({ message: "Not a PIN session" });
+      if (!user?.pinSession) return res.status(400).json({ message: "Not a PIN session" });
 
       const log = await getOpenTimeLog(user.id);
       if (log) {
@@ -182,15 +192,15 @@ export function registerStaffPinRoutes(app: Express): void {
           finalBreakMinutes += Math.max(0, Math.floor(breakMs / 60000));
         }
         await closeTimeLog(log.id, {
-          clockOut:      now.toISOString(),
-          breakMinutes:  finalBreakMinutes,
+          clockOut: now.toISOString(),
+          breakMinutes: finalBreakMinutes,
           clockOutNotes: notes ?? null,
         });
       }
 
-      const authHeader  = req.headers.authorization;
+      const authHeader = req.headers.authorization;
       const cookieToken = req.cookies?.[AUTH_COOKIE];
-      const token       = cookieToken ?? (authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null);
+      const token = cookieToken ?? (authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null);
       if (token) {
         try {
           const payload = jwt.decode(token) as any;
@@ -200,7 +210,7 @@ export function registerStaffPinRoutes(app: Express): void {
               : new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
             await revokeJti(payload.jti, user.id, exp);
           }
-        } catch { }
+        } catch {}
       }
 
       res.clearCookie(AUTH_COOKIE, AUTH_COOKIE_OPTIONS);
@@ -213,16 +223,22 @@ export function registerStaffPinRoutes(app: Express): void {
 
   app.post("/api/staff-pin/set", requireAuth, requireManagerOrAbove, async (req, res) => {
     try {
-      const { userId, pin } = z.object({
-        userId: z.string(),
-        pin:    z.string().min(4).max(6).regex(/^\d+$/, "PIN must be numeric"),
-      }).parse(req.body);
+      const { userId, pin } = z
+        .object({
+          userId: z.string(),
+          pin: z.string().min(4).max(6).regex(/^\d+$/, "PIN must be numeric"),
+        })
+        .parse(req.body);
 
       const requestingUser = req.user as any;
       const target = await getUserInTenant(userId, requestingUser.tenantId);
       if (!target) return res.status(404).json({ message: "Staff member not found" });
 
-      if (target.role === "owner" && requestingUser.role !== "owner" && requestingUser.id !== target.id)
+      if (
+        target.role === "owner" &&
+        requestingUser.role !== "owner" &&
+        requestingUser.id !== target.id
+      )
         return res.status(403).json({ message: "Only the owner can set their own PIN." });
 
       if (requestingUser.role === "manager" && target.role === "manager")
@@ -233,7 +249,8 @@ export function registerStaffPinRoutes(app: Express): void {
       clearPinAttempts(userId);
       res.json({ message: "PIN set successfully" });
     } catch (err: any) {
-      if (err?.name === "ZodError") return res.status(400).json({ message: err.errors?.[0]?.message ?? "Invalid PIN" });
+      if (err?.name === "ZodError")
+        return res.status(400).json({ message: err.issues?.[0]?.message ?? "Invalid PIN" });
       console.error("[staff-pin] set error:", err);
       res.status(500).json({ message: "Server error" });
     }
@@ -241,7 +258,7 @@ export function registerStaffPinRoutes(app: Express): void {
 
   app.delete("/api/staff-pin/:userId", requireAuth, requireManagerOrAbove, async (req, res) => {
     try {
-      const userId         = req.params.userId as string;
+      const userId = req.params.userId as string;
       const requestingUser = req.user as any;
       const target = await getUserInTenant(userId, requestingUser.tenantId);
       if (!target) return res.status(404).json({ message: "Staff member not found" });
@@ -258,12 +275,11 @@ export function registerStaffPinRoutes(app: Express): void {
   app.post("/api/staff-pin/lock-screen", requireAuth, async (req, res) => {
     try {
       const user = req.user as any;
-      if (!user?.pinSession)
-        return res.status(400).json({ message: "Not a PIN session" });
+      if (!user?.pinSession) return res.status(400).json({ message: "Not a PIN session" });
 
       const cookieToken = req.cookies?.[AUTH_COOKIE];
-      const authHeader  = req.headers.authorization;
-      const token       = cookieToken ?? (authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null);
+      const authHeader = req.headers.authorization;
+      const token = cookieToken ?? (authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null);
       if (token) {
         try {
           const payload = jwt.decode(token) as any;
@@ -273,7 +289,7 @@ export function registerStaffPinRoutes(app: Express): void {
               : new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
             await revokeJti(payload.jti, user.id, exp);
           }
-        } catch { }
+        } catch {}
       }
 
       res.clearCookie(AUTH_COOKIE, AUTH_COOKIE_OPTIONS);
@@ -284,21 +300,26 @@ export function registerStaffPinRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/staff-pin/unlock/:userId", requireAuth, requireManagerOrAbove, async (req, res) => {
-    try {
-      const userId         = req.params.userId as string;
-      const requestingUser = req.user as any;
-      const target = await getUserInTenant(userId, requestingUser.tenantId);
-      if (!target) return res.status(404).json({ message: "Staff member not found" });
+  app.post(
+    "/api/staff-pin/unlock/:userId",
+    requireAuth,
+    requireManagerOrAbove,
+    async (req, res) => {
+      try {
+        const userId = req.params.userId as string;
+        const requestingUser = req.user as any;
+        const target = await getUserInTenant(userId, requestingUser.tenantId);
+        if (!target) return res.status(404).json({ message: "Staff member not found" });
 
-      await clearUserPinLock(userId);
-      clearPinAttempts(userId);
-      res.json({ message: "PIN unlocked" });
-    } catch (err) {
-      console.error("[staff-pin] unlock error:", err);
-      res.status(500).json({ message: "Server error" });
-    }
-  });
+        await clearUserPinLock(userId);
+        clearPinAttempts(userId);
+        res.json({ message: "PIN unlocked" });
+      } catch (err) {
+        console.error("[staff-pin] unlock error:", err);
+        res.status(500).json({ message: "Server error" });
+      }
+    },
+  );
 }
 
 async function runAutoClockout() {

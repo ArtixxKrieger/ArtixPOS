@@ -80,7 +80,7 @@ export function registerPayrollPeriodRoutes(app: Express) {
         res.status(201).json({ period, entryCount: input.entries.length });
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },
@@ -327,7 +327,7 @@ export function registerPayrollPeriodRoutes(app: Express) {
         res.json(updated);
       } catch (err) {
         if (err instanceof z.ZodError)
-          return res.status(400).json({ message: err.errors[0].message });
+          return res.status(400).json({ message: err.issues[0].message });
         next(err);
       }
     },

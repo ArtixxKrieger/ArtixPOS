@@ -29,9 +29,11 @@ export function logEmailTransportStatus(): void {
   }
 }
 
-let _transporter: nodemailer.Transporter | null | undefined = undefined;
+type Transporter = ReturnType<typeof nodemailer.createTransport>;
 
-function getTransporter(): nodemailer.Transporter | null {
+let _transporter: Transporter | null | undefined = undefined;
+
+function getTransporter(): Transporter | null {
   if (_transporter !== undefined) return _transporter;
   // Don't create an SMTP transporter when we'll use Resend's HTTP API instead
   if (getResendApiKey()) {

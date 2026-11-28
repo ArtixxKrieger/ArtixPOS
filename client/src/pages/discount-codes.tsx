@@ -47,7 +47,7 @@ function CodeForm({
   onClose: () => void;
 }) {
   const isEdit = !!initial?.id;
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       code: initial?.code ?? "",
@@ -128,6 +128,7 @@ function CodeForm({
                     </span>
                     <Input
                       {...field}
+                      value={field.value as string | number | undefined}
                       type="number"
                       step="0.01"
                       className="pl-7"
@@ -150,7 +151,7 @@ function CodeForm({
                 <FormControl>
                   <Input
                     {...field}
-                    value={field.value ?? ""}
+                    value={field.value as string | number | undefined}
                     type="number"
                     placeholder="0.00"
                     data-testid="input-discount-min-order"
@@ -168,7 +169,7 @@ function CodeForm({
                 <FormControl>
                   <Input
                     {...field}
-                    value={field.value ?? ""}
+                    value={field.value as string | number | undefined}
                     type="number"
                     placeholder="Unlimited"
                     data-testid="input-discount-max-uses"
@@ -240,9 +241,7 @@ export default function DiscountCodes() {
     onError: (_e, _v, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(["/api/discount-codes"], ctx.previous);
     },
-    onSuccess: () => {
-      undefined;
-    },
+    onSuccess: () => {},
   });
 
   const toggleMutation = useMutation({

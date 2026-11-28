@@ -108,7 +108,7 @@ export function isValidDate(s: string): boolean {
 
 export function handleZodError(err: unknown, res: Response): boolean {
   if (err instanceof z.ZodError) {
-    const first = err.errors[0];
+    const first = err.issues[0];
     res.status(400).json({
       message: first.message,
       field: first.path.join("."),

@@ -13,7 +13,7 @@ export const branchSchema = z
     timezone: z.string().optional(),
     taxRate: z.string().optional(),
     openingHours: z
-      .record(z.object({ open: z.string(), close: z.string(), closed: z.boolean() }))
+      .record(z.string(), z.object({ open: z.string(), close: z.string(), closed: z.boolean() }))
       .optional(),
     isActive: z.boolean().default(true),
     businessType: z.string().min(1, "Business type is required"),
@@ -41,7 +41,7 @@ export const branchEditSchema = z.object({
   timezone: z.string().optional(),
   taxRate: z.string().optional(),
   openingHours: z
-    .record(z.object({ open: z.string(), close: z.string(), closed: z.boolean() }))
+    .record(z.string(), z.object({ open: z.string(), close: z.string(), closed: z.boolean() }))
     .optional(),
   isActive: z.boolean().default(true),
   businessType: z.string().optional(),

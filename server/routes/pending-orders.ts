@@ -31,8 +31,6 @@ export function registerPendingOrderRoutes(app: Express): void {
         typeof (req.body as Record<string, unknown>).idempotencyKey === "string"
           ? ((req.body as Record<string, unknown>).idempotencyKey as string)
           : undefined;
-      // Fall back to the account id: a solo tenant has no tenantId, and
-      // skipping the guard there lets a queued checkout replay run twice.
       const idemTenantId =
         ((req.user as Record<string, unknown> | undefined)?.tenantId as string | undefined) ??
         (req.user as Record<string, unknown> | undefined)?.id?.toString();

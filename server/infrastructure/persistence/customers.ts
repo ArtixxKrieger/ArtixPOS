@@ -35,10 +35,7 @@ export async function getCustomers(
       ? baseQuery.limit(limit).offset(offset)
       : baseQuery);
   } catch (error) {
-    // Never answer [] here: this list sits behind cache.getOrFetch, so a
-    // transient failure would be cached as "this tenant has no customers" for
-    // the whole TTL. Rethrow so the global handler returns 503 and the client
-    // falls back to its own cache.
+    // Rethrow: getOrFetch would cache [] as "no customers" for the whole TTL.
     console.error("Error fetching customers:", error);
     throw error;
   }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/offline-db";
 import { statsDayIdbKey } from "@/lib/cache-keys";
 import { nativeFetch, queryClient as qc } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/api";
 
 const BASE_URL = api.sales.list.path;
 
@@ -98,29 +99,29 @@ export function useSales(params?: SalesQueryParams) {
   });
 }
 
-const SALE_TIMEOUT_MS = 10_000;
-
 export function useCreateSale() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: InsertSale) => {
-      let res: Response;
-
-      const controller = new AbortController();
-      const timer = setTimeout(
-        () => controller.abort(new DOMException("Sale request timed out", "TimeoutError")),
-        SALE_TIMEOUT_MS,
-      );
-
       try {
-        res = await nativeFetch(api.sales.create.path, {
-          method: api.sales.create.method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
-          signal: controller.signal,
-        });
-      } catch {
-        clearTimeout(timer);
+        // apiRequest carries the shared 503-retry (jitter + Retry-After) and
+        // the 20s timeout, so a slow mobile connection no longer aborts at 10s
+        // while the server is still writing the sale.
+        const res = await apiRequest(api.sales.create.method, api.sales.create.path, data);
+        let result: ReturnType<(typeof api.sales.create.responses)[201]["parse"]>;
+        try {
+          result = api.sales.create.responses[201].parse(res.data);
+        } catch {
+          result = { ...data, id: 0, createdAt: new Date().toISOString() } as any;
+        }
+        return result;
+      } catch (err) {
+        // Queue for background sync only on connectivity failures: no status
+        // (network down/timeout) or a 5xx the retries could not beat. A 4xx is
+        // a definitive answer (e.g. PENDING_ORDER_ALREADY_FINALIZED) and must
+        // surface to the caller, not be replayed later.
+        const status = (err as any)?.status as number | undefined;
+        if (typeof status === "number" && status < 500) throw err;
 
         const tempId = makeOfflineId();
         await queueMutation("POST", api.sales.create.path, data, "sale", tempId);
@@ -148,24 +149,6 @@ export function useCreateSale() {
         }
         return optimistic as any;
       }
-      clearTimeout(timer);
-
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        const err = new Error((body as any)?.message ?? `Server error ${res.status}`) as Error & {
-          code?: string;
-        };
-        if (typeof (body as any)?.code === "string") err.code = (body as any).code;
-        throw err;
-      }
-
-      let result: ReturnType<(typeof api.sales.create.responses)[201]["parse"]>;
-      try {
-        result = api.sales.create.responses[201].parse(await res.json());
-      } catch {
-        result = { ...data, id: 0, createdAt: new Date().toISOString() } as any;
-      }
-      return result;
     },
     onSuccess: async (result) => {
       // A replayed Finalize returns the *original* sale, so prepending blindly

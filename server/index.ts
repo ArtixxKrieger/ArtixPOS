@@ -195,9 +195,7 @@ app.get("/api/health", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
 
   if (!isAuthed) {
-    // Public: minimal — just enough for an uptime monitor ping, plus the
-    // deployed commit so it is obvious which build is actually serving
-    // requests instead of guessing whether a push has gone live yet.
+    // Public: minimal, plus the deployed commit so the live build is obvious.
     return res.status(dbOk ? 200 : 503).json({
       status: overall,
       ts: new Date(now).toISOString(),

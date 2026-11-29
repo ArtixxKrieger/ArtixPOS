@@ -1,6 +1,6 @@
 import { db } from "../../db";
 import { pendingOrders, type PendingOrder, type InsertPendingOrder } from "@shared/schema";
-import { eq, and, isNull, inArray, desc, sql, type SQL } from "drizzle-orm";
+import { eq, and, or, isNull, inArray, desc, sql, type SQL } from "drizzle-orm";
 import { getTenantUserIds } from "./base";
 
 export async function getPendingOrders(
@@ -17,8 +17,13 @@ export async function getPendingOrders(
         ? eq(pendingOrders.userId, userIds[0])
         : inArray(pendingOrders.userId, userIds),
     );
-    if (branchId != null) conditions.push(eq(pendingOrders.branchId, branchId));
+    if (branchId != null) {
+      conditions.push(or(eq(pendingOrders.branchId, branchId), isNull(pendingOrders.branchId))!);
+    }
     conditions.push(isNull(pendingOrders.deletedAt));
+    // A stamped saleId means the order is already billed — never list it as
+    // active, even if an old deploy left it without a soft-delete.
+    conditions.push(isNull(pendingOrders.saleId));
     return await db
       .select()
       .from(pendingOrders)
@@ -27,10 +32,7 @@ export async function getPendingOrders(
       .limit(limit)
       .offset(offset);
   } catch (error) {
-    // Same reasoning as getProducts: an empty array is a legitimate state
-    // ("no open orders"), so returning [] on failure makes a DB hiccup
-    // indistinguishable from "this till has nothing pending" and lets the
-    // client cache that answer.
+    // [] is a valid result here; rethrow so a DB hiccup is not cached as "no orders".
     console.error("Error fetching pending orders:", error);
     throw error;
   }
@@ -121,16 +123,8 @@ export type PendingOrderFinalizationState =
 /** A drizzle handle — either the pool-backed `db` or a transaction. */
 type UpdateExecutor = Pick<typeof db, "update">;
 
-/**
- * Atomically claims a pending order for finalization by soft-deleting it only
- * if it is still active. Returns true for exactly one caller when several
- * terminals (or a double-tap) race the same order.
- *
- * Pass the transaction that also inserts the sale: the UPDATE takes a row lock
- * that is held until commit, so a concurrent claimer blocks and then matches
- * zero rows. That is what makes a duplicate sale impossible rather than just
- * unlikely.
- */
+/** Soft-deletes an active order; exactly one caller wins. Run inside the sale
+ * transaction so the row lock blocks a concurrent claim until commit. */
 export async function claimPendingOrderForFinalization(
   id: number,
   userId: string,
@@ -145,9 +139,6 @@ export async function claimPendingOrderForFinalization(
         eq(pendingOrders.id, id),
         userIds.length === 1 ? eq(pendingOrders.userId, userIds[0]) : inArray(pendingOrders.userId, userIds),
         isNull(pendingOrders.deletedAt),
-        // An order that already carries a saleId has been billed. Claiming it
-        // again is what produced duplicate sales, so refuse even when the row
-        // was never soft-deleted.
         isNull(pendingOrders.saleId),
       ),
     )
@@ -155,11 +146,7 @@ export async function claimPendingOrderForFinalization(
   return rows.length > 0;
 }
 
-/**
- * Stamps the saleId without requiring the row to still be active — the claim
- * has already soft-deleted it, so updatePendingOrder() (which filters
- * deletedAt IS NULL) would silently skip the stamp.
- */
+/** Stamps saleId even after the claim soft-deleted the row. */
 export async function stampPendingOrderSaleId(
   id: number,
   userId: string,

@@ -181,10 +181,8 @@ if (
   return queue.filter((q) => !toRemove.has(q.id!));
 }
 
-// 409 is the replays-are-final class: a sale POST that comes back
-// PENDING_ORDER_ALREADY_FINALIZED / PENDING_ORDER_GONE means the original
-// finalize already succeeded, so retrying five more times just resurfaces a
-// "failed sync" badge for a sale that was actually billed.
+// PENDING_ORDER_ALREADY_FINALIZED / PENDING_ORDER_GONE are 409s: the original
+// finalize already succeeded, so replaying only resurfaces a failed-sync badge.
 function isPermanentFailure(status: number): boolean {
   return [400, 401, 409, 413, 422].includes(status);
 }
@@ -240,8 +238,10 @@ const ALWAYS_INVALIDATE = [
   ["/api/dashboard/stats"],
   ["/api/analytics"],
   ["/api/reports"],
-
 ["/api/sales"],
+// A queued sale POST may finalize a pending order server-side; refresh the
+// list so the sidebar badge does not keep counting it.
+["/api/pending-orders"],
 ];
 
 function deriveInvalidationKeys(synced: QueuedMutation[]): string[][] {

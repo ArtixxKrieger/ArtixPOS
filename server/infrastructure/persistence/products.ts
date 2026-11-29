@@ -27,10 +27,6 @@ export async function getProducts(
     conditions.push(
       userIds.length === 1 ? eq(products.userId, userIds[0]) : inArray(products.userId, userIds),
     );
-    // A product with no branchId belongs to the whole tenant (created before
-    // branches existed, or when the tenant had none). Filtering on branch alone
-    // hid those products the moment an active branch was selected, which looks
-    // exactly like "No products found" for a catalogue that does exist.
     if (branchId != null) {
       conditions.push(or(eq(products.branchId, branchId), isNull(products.branchId))!);
     }
@@ -43,11 +39,7 @@ export async function getProducts(
       ? baseQuery.limit(limit).offset(offset)
       : baseQuery);
   } catch (error) {
-    // Must NOT return [] here. Callers cache the result (products list is
-    // wrapped in cache.getOrFetch with a 2-minute TTL), so a single transient
-    // DB failure used to be cached and served as "this tenant has no products".
-    // Rethrowing lets the route answer 503/500 so the client falls back to its
-    // own cache and retries instead of freezing an empty catalogue.
+    // Rethrow: getOrFetch would cache [] as "no products" for the whole TTL.
     console.error("Error fetching products:", error);
     throw error;
   }

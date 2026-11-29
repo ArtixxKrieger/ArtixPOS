@@ -148,8 +148,6 @@ export function registerSaleRoutes(app: Express): void {
         typeof (req.body as Record<string, unknown>).idempotencyKey === "string"
           ? ((req.body as Record<string, unknown>).idempotencyKey as string)
           : undefined;
-      // Fall back to the account id: a solo tenant has no tenantId, and
-      // skipping the guard there lets a queued checkout replay bill twice.
       const idemTid = getTenantId(req) ?? getUserId(req);
       if (rawIdemKey && idemTid) {
         const ck = `idem:sale:${idemTid}:${rawIdemKey}`;
@@ -353,8 +351,6 @@ export function registerSaleRoutes(app: Express): void {
 
       let sale: Awaited<ReturnType<typeof storage.createSale>>;
       try {
-        // The pending-order claim runs inside createSale's own transaction, so
-        // a concurrent second finalize cannot reach the INSERT at all.
         sale = await storage.createSale(
           uid,
           {
@@ -367,8 +363,6 @@ export function registerSaleRoutes(app: Express): void {
         );
       } catch (err) {
         if (err instanceof PendingOrderAlreadyFinalizedError) {
-          // Someone already billed this order — replay their sale instead of
-          // charging the customer twice.
           const state = await storage.getPendingOrderFinalizationState(
             err.pendingOrderId,
             uid,

@@ -100,4 +100,15 @@ describe("list reads do not poison the cache on failure", () => {
 
     await expect(getPendingOrders("user-1")).rejects.toThrow("too many clients");
   });
+
+  it("getPendingOrders never lists billed orders (saleId set)", async () => {
+    const { getPendingOrders } = await import("../server/infrastructure/persistence/orders");
+    const chain = chainResolving([]);
+    selectMock.mockReturnValue(chain);
+
+    await getPendingOrders("user-1");
+
+    const fragments = sqlFragments(chain.where.mock.calls[0][0]).map((f) => f.toLowerCase());
+    expect(fragments.filter((f) => f.includes("is null")).length).toBeGreaterThanOrEqual(2);
+  });
 });

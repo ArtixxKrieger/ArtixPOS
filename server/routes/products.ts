@@ -16,12 +16,6 @@ import {
 import { pool } from "../db";
 import { runAsAdmin } from "../tenant-context";
 
-/**
- * Product lists are cached per branch (`products:<uid>:b<id>`), so invalidating
- * only `products:<uid>` left every branch-keyed entry stale: edits, deletes and
- * stock changes never reached the till until the TTL expired, and a Redis L2
- * cache keeps those entries alive across deploys.
- */
 function invalidateProductCache(uid: string) {
   cache.delByPrefix(productsCacheKey(uid));
 }

@@ -169,7 +169,8 @@ api.interceptors.response.use(
 
 export function normaliseError(err: unknown): Error {
   if (err instanceof AxiosError) {
-    const data = err.response?.data as { message?: string; error?: string } | undefined;
+    const data = err.response?.data as
+      { message?: string; error?: string; code?: string } | undefined;
     const message =
       data?.message ||
       data?.error ||
@@ -178,6 +179,7 @@ export function normaliseError(err: unknown): Error {
       "Something went wrong";
     const out = new Error(message);
     (out as any).status = err.response?.status;
+    if (typeof data?.code === "string") (out as any).code = data.code;
     return out;
   }
   return err instanceof Error ? err : new Error(String(err));

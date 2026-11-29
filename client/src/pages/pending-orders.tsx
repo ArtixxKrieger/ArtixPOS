@@ -110,9 +110,7 @@ export default function PendingOrders() {
   const staleOrders = (orders as PendingOrder[]).filter((o) => elapsedMin(o.createdAt) >= 15);
 
   const handleDiscard = (orderId: number) => {
-    // Double-tapping Discard used to schedule two DELETEs (the map entry was
-    // overwritten without clearing), and a tap that landed while a finalize was
-    // in flight could delete the order the sale was being written for.
+    // Re-tapping replaces the timer; a tap during finalize is ignored.
     if (submittingRef.current.has(orderId)) return;
     const existing = pendingDiscards.current.get(orderId);
     if (existing) clearTimeout(existing);
@@ -132,8 +130,7 @@ export default function PendingOrders() {
     }
   };
 
-  // Unmounting (or navigating away) used to leave the 4 s timers armed, and the
-  // discard was silently lost when the page reloaded before they fired.
+  // Flush armed discards on unmount so they are not lost on navigation.
   useEffect(() => {
     const discards = pendingDiscards.current;
     return () => {
@@ -143,7 +140,6 @@ export default function PendingOrders() {
       });
       discards.clear();
     };
-    // deleteOrder is a stable mutation object from react-query.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -153,10 +149,8 @@ export default function PendingOrders() {
   const handleComplete = (order: PendingOrder) => {
     if (submittingRef.current.has(order.id)) return;
     submittingRef.current.add(order.id);
-    // A queued discard would fire a DELETE against the order we are finalizing.
     cancelPendingDiscard(order.id);
-    // Discard any in-flight list refresh that predates this finalize —
-    // it would otherwise re-add the order we are about to remove.
+    // Discard any in-flight list refresh that predates this finalize.
     bumpPendingOrdersEpoch();
 
     const paidAmount = Number(payments[order.id] ?? order.paymentAmount ?? "0");
@@ -170,22 +164,26 @@ export default function PendingOrders() {
       Array.isArray(old) ? old.filter((o: any) => o.id !== order.id) : old,
     );
 
-    const restore = () => {
+    // Every terminal path must run this: a stuck `completingOrders` id hides
+    // the row from the list while the sidebar badge still counts it.
+    const finish = () => {
       submittingRef.current.delete(order.id);
       setCompletingOrders((prev) => {
         const s = new Set(prev);
         s.delete(order.id);
         return s;
       });
+    };
+
+    const restore = () => {
+      finish();
       queryClient.setQueryData([api.pendingOrders.list.path], previousPendingOrders);
     };
 
     const autoSaleExists = (order as any).saleId != null;
     if (autoSaleExists) {
       deleteOrder.mutate(order.id, {
-        onSuccess: () => {
-          submittingRef.current.delete(order.id);
-        },
+        onSuccess: finish,
         onError: restore,
       });
       return;
@@ -209,16 +207,21 @@ export default function PendingOrders() {
         tableId: order.tableId || null,
         idempotencyKey,
         fromPendingOrder: true,
-        // Server deletes the queue entry inline — no second HTTP round-trip needed.
         pendingOrderId: order.id,
       } as any,
       {
-        onSuccess: () => {
-          submittingRef.current.delete(order.id);
-          // The server soft-deletes the order inline, so drop it from the
-          // offline snapshot too — otherwise the next mount re-reads
-          // IndexedDB, shows the finalized order again, and a second Finalize
-          // tap creates a duplicate sale.
+        onSuccess: (result: any) => {
+          finish();
+          if (result?._pendingSync) {
+            // The sale was queued offline; the server has not finalized the
+            // order yet. Keep it visible so the cashier knows it is still
+            // open — the queued POST carries pendingOrderId and will finalize
+            // it when the connection returns.
+            queryClient.invalidateQueries({ queryKey: [PENDING_URL] });
+            return;
+          }
+          // The server already soft-deletes the order inside the sale
+          // transaction; drop it from the offline snapshot too.
           patchCached<any>(PENDING_URL, (prev) =>
             Array.isArray(prev) ? prev.filter((o: any) => o.id !== order.id) : [],
           ).catch(() => {});
@@ -227,14 +230,14 @@ export default function PendingOrders() {
           queryClient.invalidateQueries({ queryKey: ["/api/sales"] });
         },
         onError: (err: any) => {
-          // The order is already finalized (or gone) server-side, so this
-          // cached row is stale. Drop it instead of restoring it — restoring
-          // would let the cashier finalize (and bill) the same order twice.
+          finish();
+          // Already finalized (or gone) server-side: this cached row is
+          // stale — drop it instead of restoring, or the cashier would
+          // finalize (and bill) the same order twice.
           if (
             err?.code === "PENDING_ORDER_ALREADY_FINALIZED" ||
             err?.code === "PENDING_ORDER_GONE"
           ) {
-            submittingRef.current.delete(order.id);
             patchCached<any>(PENDING_URL, (prev) =>
               Array.isArray(prev) ? prev.filter((o: any) => o.id !== order.id) : [],
             ).catch(() => {});

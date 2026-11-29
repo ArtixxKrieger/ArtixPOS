@@ -1,11 +1,4 @@
-/**
- * Native `fetch` replacement for the axios instance that used to live here.
- *
- * axios shipped ~22 KB gzip into the eager vendor chunk for what amounts to a
- * header interceptor, a retry and a timeout — all of which `fetch` +
- * `AbortController` do natively. The public surface is unchanged so callers
- * (mostly through `@/lib/queryClient`) need no edits.
- */
+import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string) ?? "";
 
@@ -71,19 +64,50 @@ export function getCsrfHeaders(method: string): Record<string, string> {
   return token ? { "X-CSRF-Token": token } : {};
 }
 
-/** An HTTP failure carrying the status code callers branch on. */
-export class ApiError extends Error {
-  status?: number;
-  constructor(message: string, status?: number) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-  }
-}
+export const api = axios.create({
+  baseURL: API_BASE || undefined,
+  withCredentials: true,
+  timeout: 20_000,
+  headers: { "Content-Type": "application/json" },
+});
 
-const REQUEST_TIMEOUT_MS = 20_000;
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const method = (config.method ?? "GET").toUpperCase();
+  Object.assign(config.headers, getAuthHeaders());
+  Object.assign(config.headers, getCsrfHeaders(method));
+  if (getCredentials() === "omit") config.withCredentials = false;
+  return config;
+});
+
 const MAX_503_RETRIES = 3;
 const BASE_503_DELAY_MS = 1_000;
+
+api.interceptors.response.use(
+  (res) => {
+    const echoed = res.headers["x-csrf-token"] as string | undefined;
+    if (echoed) storeCsrfToken(echoed);
+    return res;
+  },
+  async (err: AxiosError) => {
+    const config = err.config as InternalAxiosRequestConfig & {
+      _503retries?: number;
+    };
+    if (!config || err.response?.status !== 503) return Promise.reject(err);
+
+    const attempt = config._503retries ?? 0;
+    if (attempt >= MAX_503_RETRIES) return Promise.reject(err);
+    config._503retries = attempt + 1;
+
+    const retryAfter = err.response!.headers["retry-after"];
+    const serverMs = retryAfter ? parseFloat(retryAfter) * 1_000 : null;
+    const backoff = Math.min(BASE_503_DELAY_MS * 2 ** attempt, 10_000);
+    const jitter = backoff * 0.2 * (Math.random() * 2 - 1);
+    const delay = Math.round(serverMs ?? backoff + jitter);
+
+    await new Promise<void>((r) => setTimeout(r, delay));
+    return api(config);
+  },
+);
 
 const NO_REDIRECT_401 = ["/api/auth/", "/api/staff-pin/"];
 
@@ -97,212 +121,116 @@ export function setAuthenticatedUserId(id: string | null): void {
   _authenticatedUserId = id;
 }
 
-function handleUnauthorized(url: string) {
-  const isSelfHandled = NO_REDIRECT_401.some((prefix) => url.includes(prefix));
-  if (
-    !isSelfHandled &&
-    // Only fire session-expired when we actually have an authenticated session.
-    // Without this guard, bootstrap prefetch 401s (e.g. new user, restricted
-    // route) would invalidate auth-me and kick a freshly-logged-in user.
-    _authenticatedUserId &&
-    typeof window !== "undefined" &&
-    !window.location.pathname.startsWith("/login") &&
-    !window.location.pathname.startsWith("/staff-clock-in")
-  ) {
-    // Do NOT clear the native token here — a 401 on any single endpoint
-    // doesn't mean the token itself is invalid (it could be a restricted
-    // route). fetchMe will clear the token if auth/me itself returns 401.
-    const now = Date.now();
-    if (now - _sessionExpiredAt > 3000) {
-      _sessionExpiredAt = now;
-      window.dispatchEvent(new CustomEvent("auth:session-expired"));
-    }
-  }
-}
-
-function captureServerError(url: string, method: string, status: number, body: unknown) {
-  import("@/lib/error-capture")
-    .then(({ captureError }) => {
-      captureError("api_error", `${method} ${url} → ${status}`, undefined, {
-        status,
-        method,
-        url,
-        responseData: body,
-      });
-    })
-    .catch(() => {});
-}
-
-function sleep(ms: number) {
-  return new Promise<void>((r) => setTimeout(r, ms));
-}
-
-/** 503 backoff: exponential with ±20% jitter, honouring Retry-After. */
-function retryDelayMs(attempt: number, retryAfter: string | null): number {
-  const serverMs = retryAfter ? parseFloat(retryAfter) * 1_000 : null;
-  const backoff = Math.min(BASE_503_DELAY_MS * 2 ** attempt, 10_000);
-  const jitter = backoff * 0.2 * (Math.random() * 2 - 1);
-  return Math.round(serverMs ?? backoff + jitter);
-}
-
-async function executeRequest(
-  method: string,
-  url: string,
-  data: unknown,
-  signal?: AbortSignal,
-): Promise<{ res: Response; text: string }> {
-  for (let attempt = 0; ; attempt++) {
-    // axios applied its timeout even when the caller passed a signal; reproduce
-    // that without AbortSignal.any() (unavailable on older iOS Safari).
-    const controller = new AbortController();
-    const onCallerAbort = () => controller.abort(signal?.reason);
-    if (signal) {
-      if (signal.aborted) onCallerAbort();
-      else signal.addEventListener("abort", onCallerAbort, { once: true });
-    }
-    const timer = setTimeout(
-      () => controller.abort(new DOMException("Request timed out", "TimeoutError")),
-      REQUEST_TIMEOUT_MS,
-    );
-
-    const headers: Record<string, string> = {
-      ...getAuthHeaders(),
-      ...getCsrfHeaders(method),
-    };
-    if (data !== undefined) headers["Content-Type"] = "application/json";
-
-    let res: Response;
-    try {
-      res = await fetch(url, {
-        method,
-        credentials: getCredentials(),
-        headers,
-        body: data === undefined ? undefined : JSON.stringify(data),
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onCallerAbort);
+api.interceptors.response.use(
+  (res) => res,
+  (err: AxiosError) => {
+    const status = err.response?.status ?? 0;
+    if (status >= 500) {
+      import("@/lib/error-capture")
+        .then(({ captureError }) => {
+          const url = err.config?.url ?? "unknown";
+          const method = (err.config?.method ?? "GET").toUpperCase();
+          captureError("api_error", `${method} ${url} → ${status}`, undefined, {
+            status,
+            method,
+            url,
+            responseData: err.response?.data,
+          });
+        })
+        .catch(() => {});
     }
 
-    // Capture the echoed CSRF token so subsequent mutations don't rely on
-    // document.cookie (which may be inaccessible in cross-site iframe
-    // contexts).
-    const echoed = res.headers.get("x-csrf-token");
-    if (echoed) storeCsrfToken(echoed);
-
-    if (res.status === 503 && attempt < MAX_503_RETRIES) {
-      await sleep(retryDelayMs(attempt, res.headers.get("retry-after")));
-      continue;
+    if (err.response?.status === 401) {
+      const url = err.config?.url ?? "";
+      const isSelfHandled = NO_REDIRECT_401.some((prefix) => url.includes(prefix));
+      if (
+        !isSelfHandled &&
+        // Only fire session-expired when we actually have an authenticated session.
+        // Without this guard, bootstrap prefetch 401s (e.g. new user, restricted
+        // route) would invalidate auth-me and kick a freshly-logged-in user.
+        _authenticatedUserId &&
+        typeof window !== "undefined" &&
+        !window.location.pathname.startsWith("/login") &&
+        !window.location.pathname.startsWith("/staff-clock-in")
+      ) {
+        // Do NOT clear the native token here — a 401 on any single endpoint
+        // doesn't mean the token itself is invalid (it could be a restricted
+        // route). fetchMe will clear the token if auth/me itself returns 401.
+        const now = Date.now();
+        if (now - _sessionExpiredAt > 3000) {
+          _sessionExpiredAt = now;
+          window.dispatchEvent(new CustomEvent("auth:session-expired"));
+        }
+      }
     }
-
-    const text = await res.text();
-    return { res, text };
-  }
-}
-
-function parseBody(text: string): any {
-  if (!text) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
+    return Promise.reject(err);
+  },
+);
 
 export function normaliseError(err: unknown): Error {
-  if (err instanceof ApiError) return err;
-  if (err instanceof Error) return err;
-  return new Error(String(err));
+  if (err instanceof AxiosError) {
+    const data = err.response?.data as { message?: string; error?: string } | undefined;
+    const message =
+      data?.message ||
+      data?.error ||
+      err.response?.statusText ||
+      err.message ||
+      "Something went wrong";
+    const out = new Error(message);
+    (out as any).status = err.response?.status;
+    return out;
+  }
+  return err instanceof Error ? err : new Error(String(err));
 }
 
-/**
- * Response-shaped handle. The body is read once up front and cached, so
- * `json()` stays callable more than once exactly like the axios version did.
- */
-export interface ApiResponse {
-  ok: true;
-  status: number;
-  statusText: string;
-  headers: Headers;
-  json: () => Promise<any>;
-  text: () => Promise<string>;
-}
-
-function toApiResponse(res: Response, text: string): ApiResponse {
-  return {
-    ok: true,
-    status: res.status,
-    statusText: res.statusText,
-    headers: res.headers,
-    json: async () => parseBody(text),
-    text: async () => text,
-  };
-}
-
-const _inflight = new Map<string, Promise<ApiResponse>>();
+const _inflight = new Map<string, Promise<AxiosResponse>>();
 
 function inflightKey(method: string, url: string, data: unknown): string {
   return `${method}:${url}:${JSON.stringify(data ?? null)}`;
 }
 
-async function performRequest(method: string, url: string, data: unknown): Promise<ApiResponse> {
-  const { res, text } = await executeRequest(method, url, data);
-
-  if (res.status === 401) handleUnauthorized(url);
-
-  if (!res.ok) {
-    const body = parseBody(text) as { message?: string; error?: string } | undefined;
-    if (res.status >= 500) captureServerError(url, method, res.status, body);
-    throw new ApiError(
-      body?.message || body?.error || res.statusText || `Request failed (${res.status})`,
-      res.status,
-    );
+export async function apiGet<T = unknown>(url: string, signal?: AbortSignal): Promise<T> {
+  try {
+    const res = await api.get<T>(resolveUrl(url), { signal });
+    return res.data;
+  } catch (err) {
+    throw normaliseError(err);
   }
-
-  return toApiResponse(res, text);
 }
 
 export async function apiRequest(
   method: string,
   url: string,
   data?: unknown,
-): Promise<ApiResponse> {
+): Promise<AxiosResponse & { ok: true; json: () => Promise<any> }> {
   const m = method.toUpperCase();
   const resolved = resolveUrl(url);
 
-  try {
-    if (m === "POST" || m === "PUT") {
-      const key = inflightKey(m, resolved, data);
-      const existing = _inflight.get(key);
-      if (existing) return await existing;
-      const promise = performRequest(m, resolved, data).finally(() => _inflight.delete(key));
-      _inflight.set(key, promise);
-      return await promise;
+  async function exec(): Promise<AxiosResponse> {
+    try {
+      return await api.request({ method: m, url: resolved, data });
+    } catch (err) {
+      throw normaliseError(err);
     }
-    return await performRequest(m, resolved, data);
-  } catch (err) {
-    throw normaliseError(err);
   }
-}
 
-export async function apiGet<T = unknown>(url: string, signal?: AbortSignal): Promise<T> {
-  const resolved = resolveUrl(url);
-  try {
-    const { res, text } = await executeRequest("GET", resolved, undefined, signal);
-    if (res.status === 401) handleUnauthorized(url);
-    if (!res.ok) {
-      const body = parseBody(text) as { message?: string; error?: string } | undefined;
-      if (res.status >= 500) captureServerError(url, "GET", res.status, body);
-      throw new ApiError(
-        body?.message || body?.error || res.statusText || `Request failed (${res.status})`,
-        res.status,
-      );
+  let res: AxiosResponse;
+
+  if (m === "POST" || m === "PUT") {
+    const key = inflightKey(m, resolved, data);
+    const existing = _inflight.get(key);
+    if (existing) {
+      res = await existing;
+    } else {
+      const promise = exec().finally(() => _inflight.delete(key));
+      _inflight.set(key, promise);
+      res = await promise;
     }
-    return parseBody(text) as T;
-  } catch (err) {
-    throw normaliseError(err);
+  } else {
+    res = await exec();
   }
+
+  return Object.assign(res, { ok: true as const, json: async (): Promise<any> => res.data });
 }
 
 export async function performLogout(): Promise<Response> {

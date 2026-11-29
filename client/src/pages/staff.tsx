@@ -18,8 +18,7 @@ import {
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { insertServiceStaffSchema } from "@shared/validation";
-import type { ServiceStaff } from "@shared/schema";
+import { insertServiceStaffSchema, type ServiceStaff } from "@shared/schema";
 import {
   Users,
   Plus,

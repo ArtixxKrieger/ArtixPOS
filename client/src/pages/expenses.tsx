@@ -34,8 +34,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { insertExpenseSchema } from "@shared/validation";
-import type { Expense } from "@shared/schema";
+import { insertExpenseSchema, type Expense } from "@shared/schema";
 import { z } from "zod";
 import { Wallet, Plus, Trash2, TrendingDown, Calendar, ChevronDown } from "lucide-react";
 

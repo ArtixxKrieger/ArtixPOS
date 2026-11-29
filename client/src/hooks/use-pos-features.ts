@@ -1,7 +1,7 @@
 import { useSettings, useUpdateSettings } from "./use-settings";
 import { useSubscription } from "./use-subscription";
 import type { PosFeatures } from "@shared/schema";
-import { PRO_POS_FEATURE_KEYS, DEFAULT_POS_FEATURES } from "@shared/feature-flags";
+import { PRO_POS_FEATURE_KEYS, DEFAULT_POS_FEATURES } from "@shared/schema";
 
 export { PRO_POS_FEATURE_KEYS, DEFAULT_POS_FEATURES };
 export type { PosFeatures };

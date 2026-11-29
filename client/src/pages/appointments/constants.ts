@@ -1,4 +1,4 @@
-import { insertAppointmentSchema } from "@shared/validation";
+import { insertAppointmentSchema } from "@shared/schema";
 import { Banknote, CreditCard, Smartphone, Building2 } from "lucide-react";
 import { z } from "zod";
 

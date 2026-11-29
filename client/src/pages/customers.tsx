@@ -18,8 +18,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { type Customer, type LoyaltyPointsLog, type LoyaltyReward } from "@shared/schema";
-import { insertCustomerSchema } from "@shared/validation";
+import {
+  insertCustomerSchema,
+  type Customer,
+  type LoyaltyPointsLog,
+  type LoyaltyReward,
+} from "@shared/schema";
 import { z } from "zod";
 import {
   Users,

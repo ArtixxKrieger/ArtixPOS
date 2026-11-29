@@ -195,10 +195,14 @@ app.get("/api/health", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
 
   if (!isAuthed) {
-    // Public: minimal — just enough for an uptime monitor ping
+    // Public: minimal — just enough for an uptime monitor ping, plus the
+    // deployed commit so it is obvious which build is actually serving
+    // requests instead of guessing whether a push has gone live yet.
     return res.status(dbOk ? 200 : 503).json({
       status: overall,
       ts: new Date(now).toISOString(),
+      commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev",
+      env: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
     });
   }
 

@@ -129,8 +129,9 @@ export async function claimPendingOrderForFinalization(
   id: number,
   userId: string,
   executor: UpdateExecutor = db,
+  precomputedUserIds?: string[],
 ): Promise<boolean> {
-  const userIds = await getTenantUserIds(userId);
+  const userIds = precomputedUserIds ?? (await getTenantUserIds(userId));
   const rows = await executor
     .update(pendingOrders)
     .set({ deletedAt: new Date().toISOString() } as any)
@@ -152,8 +153,9 @@ export async function stampPendingOrderSaleId(
   userId: string,
   saleId: number,
   executor: UpdateExecutor = db,
+  precomputedUserIds?: string[],
 ): Promise<void> {
-  const userIds = await getTenantUserIds(userId);
+  const userIds = precomputedUserIds ?? (await getTenantUserIds(userId));
   await executor
     .update(pendingOrders)
     .set({ saleId } as any)

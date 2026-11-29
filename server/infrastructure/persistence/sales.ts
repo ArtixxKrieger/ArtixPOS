@@ -86,12 +86,20 @@ export async function createSale(
   try {
     const saleInput = sale as any;
 
+    // Resolved before the transaction opens on purpose: getTenantUserIds hits
+    // dbSystem, i.e. a SECOND pooled connection. Running it inside the
+    // transaction starved the 2-3 connection Vercel pool and stalled finalize
+    // until the client timed out and queued the sale as offline.
+    const tenantUserIds =
+      finalizePendingOrderId != null ? await getTenantUserIds(userId) : undefined;
+
     return await db.transaction(async (tx) => {
       if (finalizePendingOrderId != null) {
         const claimed = await claimPendingOrderForFinalization(
           finalizePendingOrderId,
           userId,
           tx,
+          tenantUserIds,
         );
         if (!claimed) throw new PendingOrderAlreadyFinalizedError(finalizePendingOrderId);
       }
@@ -152,7 +160,13 @@ export async function createSale(
         .returning();
 
       if (finalizePendingOrderId != null) {
-        await stampPendingOrderSaleId(finalizePendingOrderId, userId, created.id, tx);
+        await stampPendingOrderSaleId(
+          finalizePendingOrderId,
+          userId,
+          created.id,
+          tx,
+          tenantUserIds,
+        );
       }
 
       // Fire-and-forget side effects after transaction commits

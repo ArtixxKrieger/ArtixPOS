@@ -12,6 +12,7 @@ import {
 import { statsDayIdbKey } from "@/lib/cache-keys";
 import { nativeFetch, queryClient as qc } from "@/lib/queryClient";
 import { apiRequest } from "@/lib/api";
+import { scheduleSync } from "@/lib/sync";
 
 const BASE_URL = api.sales.list.path;
 
@@ -125,6 +126,7 @@ export function useCreateSale() {
 
         const tempId = makeOfflineId();
         await queueMutation("POST", api.sales.create.path, data, "sale", tempId);
+        scheduleSync(0);
         const optimistic = {
           ...data,
           id: tempId,

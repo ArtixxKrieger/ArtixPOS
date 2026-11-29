@@ -213,11 +213,8 @@ export default function PendingOrders() {
         onSuccess: (result: any) => {
           finish();
           if (result?._pendingSync) {
-            // The sale was queued offline; the server has not finalized the
-            // order yet. Keep it visible so the cashier knows it is still
-            // open — the queued POST carries pendingOrderId and will finalize
-            // it when the connection returns.
-            queryClient.invalidateQueries({ queryKey: [PENDING_URL] });
+            // Not finalized server-side yet, so keep it listed. The queued POST
+            // carries pendingOrderId and finalizes it once the retry lands.
             return;
           }
           // The server already soft-deletes the order inside the sale

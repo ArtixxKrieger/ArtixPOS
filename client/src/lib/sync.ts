@@ -23,12 +23,18 @@ let _channel: BroadcastChannel | null = null;
 function getChannel(): BroadcastChannel | null {
   if (typeof BroadcastChannel === "undefined") return null;
   if (!_channel) {
-    try { _channel = new BroadcastChannel(SYNC_CHANNEL_NAME); } catch { return null; }
+    try {
+      _channel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    } catch {
+      return null;
+    }
   }
   return _channel;
 }
 function broadcast(msg: SyncChannelMessage) {
-  try { getChannel()?.postMessage(msg); } catch {}
+  try {
+    getChannel()?.postMessage(msg);
+  } catch {}
 }
 
 async function withSyncLock<T>(fn: () => Promise<T>): Promise<T & { skipped?: boolean }> {
@@ -36,19 +42,17 @@ async function withSyncLock<T>(fn: () => Promise<T>): Promise<T & { skipped?: bo
   if (!locks) return fn() as any;
 
   return new Promise<T & { skipped?: boolean }>((resolve, reject) => {
-    locks.request(
-      "pos-offline-sync",
-      { ifAvailable: true },
-      async (lock: Lock | null) => {
-        if (!lock) {
-
-          resolve({ skipped: true } as any);
-          return;
-        }
-        try { resolve(await fn() as any); }
-        catch (err) { reject(err); }
-      },
-    );
+    locks.request("pos-offline-sync", { ifAvailable: true }, async (lock: Lock | null) => {
+      if (!lock) {
+        resolve({ skipped: true } as any);
+        return;
+      }
+      try {
+        resolve((await fn()) as any);
+      } catch (err) {
+        reject(err);
+      }
+    });
   });
 }
 
@@ -64,10 +68,14 @@ function isKnownTempId(value: unknown): boolean {
   return isOfflineId(value) || isTempNumericId(value);
 }
 
-function entityUrlMatchesTempId(url: string, baseCollectionUrl: string, tempId: string | number): boolean {
+function entityUrlMatchesTempId(
+  url: string,
+  baseCollectionUrl: string,
+  tempId: string | number,
+): boolean {
   const idStr = String(tempId);
 
-return url.startsWith(baseCollectionUrl) && url.endsWith(`/${idStr}`);
+  return url.startsWith(baseCollectionUrl) && url.endsWith(`/${idStr}`);
 }
 
 export function foldQueue(queue: QueuedMutation[]): QueuedMutation[] {
@@ -94,13 +102,12 @@ export function foldQueue(queue: QueuedMutation[]): QueuedMutation[] {
     putsByUrl.set(item.url, arr);
   }
   for (const items of putsByUrl.values()) {
-
     for (let i = 0; i < items.length - 1; i++) {
       toRemove.add(items[i].id!);
     }
   }
 
-const activeDeletes = new Map<string, QueuedMutation>();
+  const activeDeletes = new Map<string, QueuedMutation>();
   for (const item of queue) {
     if (toRemove.has(item.id!)) continue;
     if (item.method === "DELETE") activeDeletes.set(item.url, item);
@@ -119,7 +126,7 @@ const activeDeletes = new Map<string, QueuedMutation>();
     if (post.method !== "POST") continue;
 
     const baseUrl = post.url;
-    const tempId  = post.offlineId;
+    const tempId = post.offlineId;
 
     for (const other of queue) {
       if (toRemove.has(other.id!)) continue;
@@ -129,14 +136,13 @@ const activeDeletes = new Map<string, QueuedMutation>();
 
       let matches = false;
 
-if (tempId != null) {
+      if (tempId != null) {
         matches = entityUrlMatchesTempId(other.url, baseUrl, tempId);
       }
 
-if (!matches) {
+      if (!matches) {
         const lastSeg = other.url.split("/").pop() ?? "";
         if (isKnownTempId(lastSeg)) {
-
           const otherBase = other.url.substring(0, other.url.lastIndexOf("/"));
           if (otherBase === baseUrl) matches = true;
         }
@@ -150,7 +156,7 @@ if (!matches) {
     }
   }
 
-for (const post of queue) {
+  for (const post of queue) {
     if (toRemove.has(post.id!)) continue;
     if (post.method !== "POST") continue;
 
@@ -166,7 +172,7 @@ for (const post of queue) {
       if (other.timestamp <= post.timestamp) continue;
       if (!entityUrlMatchesTempId(other.url, baseUrl, tempId)) continue;
 
-if (
+      if (
         other.body !== null &&
         typeof other.body === "object" &&
         post.body !== null &&
@@ -188,7 +194,6 @@ function isPermanentFailure(status: number): boolean {
 }
 
 interface ProcessResult {
-
   serverId?: string | number;
 }
 
@@ -213,7 +218,7 @@ async function processMutation(item: QueuedMutation): Promise<ProcessResult> {
     clearTimeout(timer);
   }
 
-if (res.status === 404 && item.method === "DELETE") return {};
+  if (res.status === 404 && item.method === "DELETE") return {};
 
   if (!res.ok) {
     const text = await res.text().catch(() => res.statusText);
@@ -223,7 +228,7 @@ if (res.status === 404 && item.method === "DELETE") return {};
     throw err;
   }
 
-if (item.method === "POST" && item.offlineId != null) {
+  if (item.method === "POST" && item.offlineId != null) {
     try {
       const body = await res.clone().json();
       const serverId = body?.id;
@@ -238,23 +243,35 @@ const ALWAYS_INVALIDATE = [
   ["/api/dashboard/stats"],
   ["/api/analytics"],
   ["/api/reports"],
-["/api/sales"],
-// A queued sale POST may finalize a pending order server-side; refresh the
-// list so the sidebar badge does not keep counting it.
-["/api/pending-orders"],
+  ["/api/sales"],
+  // A queued sale POST may finalize a pending order server-side; refresh the
+  // list so the sidebar badge does not keep counting it.
+  ["/api/pending-orders"],
 ];
 
 function deriveInvalidationKeys(synced: QueuedMutation[]): string[][] {
   const bases = new Set<string>();
   for (const item of synced) {
-
     const m = item.url.match(/^(\/api\/[a-z-]+)/i);
     if (m) bases.add(m[1]);
   }
-  return [
-    ...Array.from(bases).map((b) => [b]),
-    ...ALWAYS_INVALIDATE,
-  ];
+  return [...Array.from(bases).map((b) => [b]), ...ALWAYS_INVALIDATE];
+}
+
+let _syncKick: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Retry soon after queueing instead of waiting for a reload or an online
+ * event — a sale queued while the connection was still up would otherwise sit
+ * in the queue indefinitely.
+ */
+export function scheduleSync(delayMs = 1_500): void {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  if (_syncKick) clearTimeout(_syncKick);
+  _syncKick = setTimeout(() => {
+    _syncKick = null;
+    syncOfflineData().catch(() => {});
+  }, delayMs);
 }
 
 export async function syncOfflineData(): Promise<SyncResult> {
@@ -266,11 +283,11 @@ export async function syncOfflineData(): Promise<SyncResult> {
 
     broadcast({ type: "SYNC_START" });
 
-const originalBodies = new Map(rawQueue.map((q) => [q.id!, q.body]));
+    const originalBodies = new Map(rawQueue.map((q) => [q.id!, q.body]));
 
     const folded = foldQueue(rawQueue);
 
-const foldedIds = new Set(folded.map((q) => q.id!));
+    const foldedIds = new Set(folded.map((q) => q.id!));
     const bodyPersistPromises: Promise<void>[] = [];
     for (const item of folded) {
       if (item.method === "POST" && item.id != null) {
@@ -282,14 +299,12 @@ const foldedIds = new Set(folded.map((q) => q.id!));
       }
     }
 
-await Promise.all([
+    await Promise.all([
       ...bodyPersistPromises,
-      ...rawQueue
-        .filter((q) => !foldedIds.has(q.id!))
-        .map((q) => removeQueueItem(q.id!)),
+      ...rawQueue.filter((q) => !foldedIds.has(q.id!)).map((q) => removeQueueItem(q.id!)),
     ]);
 
-const actionable = folded.filter((q) => !q.permanentlyFailed);
+    const actionable = folded.filter((q) => !q.permanentlyFailed);
 
     const result: SyncResult = {
       synced: 0,
@@ -302,7 +317,6 @@ const actionable = folded.filter((q) => !q.permanentlyFailed);
     const now = Date.now();
 
     for (const item of actionable) {
-
       if (item.nextRetryAt && item.nextRetryAt > now) {
         result.failed++;
         continue;
@@ -314,7 +328,7 @@ const actionable = folded.filter((q) => !q.permanentlyFailed);
         successfullySynced.push(item);
         result.synced++;
 
-if (serverId != null && item.offlineId != null) {
+        if (serverId != null && item.offlineId != null) {
           await remapQueueItemUrls(String(item.offlineId), String(serverId));
         }
       } catch (err: any) {
@@ -326,7 +340,6 @@ if (serverId != null && item.offlineId != null) {
           await updateQueueItemRetry(item.id!, retryCount, msg, true, undefined);
           result.permanentlyFailed++;
         } else {
-
           const nextRetryAt = calcNextRetryAt(retryCount);
           await updateQueueItemRetry(item.id!, retryCount, msg, false, nextRetryAt);
           result.failed++;
@@ -334,18 +347,14 @@ if (serverId != null && item.offlineId != null) {
 
         result.errors.push(
           `[${item.category ?? item.method}] ${msg}` +
-          (permanent
-            ? " (PERMANENT)"
-            : ` (attempt ${retryCount}/${MAX_RETRIES})`),
+            (permanent ? " (PERMANENT)" : ` (attempt ${retryCount}/${MAX_RETRIES})`),
         );
       }
     }
 
     if (successfullySynced.length > 0) {
       const keys = deriveInvalidationKeys(successfullySynced);
-      await Promise.all(
-        keys.map((key) => queryClient.invalidateQueries({ queryKey: key }))
-      );
+      await Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: key })));
     }
 
     broadcast({ type: "SYNC_COMPLETE", result, ts: Date.now() });
@@ -372,7 +381,5 @@ export async function refreshAllData(): Promise<void> {
     ["/api/service-staff"],
     ["/api/shifts"],
   ];
-  await Promise.all(
-    keys.map((key) => queryClient.invalidateQueries({ queryKey: key }))
-  );
+  await Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: key })));
 }

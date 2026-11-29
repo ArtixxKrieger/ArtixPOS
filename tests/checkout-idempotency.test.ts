@@ -1,11 +1,25 @@
 import { describe, it, expect, vi } from "vitest";
 import { db } from "../server/db";
-import { getPendingOrderFinalizationState } from "../server/infrastructure/persistence/orders";
+import { getPendingOrderFinalizationState, claimPendingOrderForFinalization } from "../server/infrastructure/persistence/orders";
 import { isDuplicateCheckout, CHECKOUT_DUPLICATE_WINDOW_MS } from "../client/src/pages/pos/utils";
 
 vi.mock("../server/infrastructure/persistence/base", () => ({
   getTenantUserIds: async (userId: string) => [userId],
 }));
+
+/** Collects every literal SQL fragment drizzle threaded into a condition. */
+function sqlFragments(value: unknown, out: string[] = []): string[] {
+  if (typeof value === "string") {
+    out.push(value);
+  } else if (Array.isArray(value)) {
+    value.forEach((v) => sqlFragments(v, out));
+  } else if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    if (Array.isArray(obj.queryChunks)) sqlFragments(obj.queryChunks, out);
+    if (Array.isArray(obj.value)) sqlFragments(obj.value, out);
+  }
+  return out;
+}
 
 function selectOnce(rows: unknown[]) {
   (db.select as any).mockImplementationOnce(() => ({
@@ -53,6 +67,38 @@ describe("getPendingOrderFinalizationState", () => {
       throw new Error("db down");
     });
     expect(await getPendingOrderFinalizationState(1, "u1")).toEqual({ status: "unknown" });
+  });
+});
+
+describe("claimPendingOrderForFinalization", () => {
+  /**
+   * The old guard was read-then-write: two concurrent Finalize taps both read
+   * "active", both created a sale, and each tap carries its own idempotency key
+   * so the key guard never fired. The claim must be a single conditional
+   * UPDATE that only succeeds while the row is still active.
+   */
+  function captureClaim(returnedRows: unknown[]) {
+    const where = vi.fn(() => ({ returning: () => Promise.resolve(returnedRows) }));
+    const set = vi.fn(() => ({ where }));
+    (db.update as any).mockImplementationOnce(() => ({ set }));
+    return { set, where };
+  }
+
+  it("wins the claim when the row is still active", async () => {
+    captureClaim([{ id: 9 }]);
+    expect(await claimPendingOrderForFinalization(9, "u1")).toBe(true);
+  });
+
+  it("loses the claim when another tap already soft-deleted the row", async () => {
+    captureClaim([]);
+    expect(await claimPendingOrderForFinalization(9, "u1")).toBe(false);
+  });
+
+  it("only claims rows that are not already deleted", async () => {
+    const { where } = captureClaim([{ id: 9 }]);
+    await claimPendingOrderForFinalization(9, "u1");
+    const fragments = sqlFragments(where.mock.calls[0][0]).map((f) => f.toLowerCase());
+    expect(fragments.some((f) => f.includes("is null"))).toBe(true);
   });
 });
 

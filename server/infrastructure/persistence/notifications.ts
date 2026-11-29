@@ -16,7 +16,7 @@ export async function getNotifications(userId: string): Promise<Notification[]> 
       .limit(50);
   } catch (e) {
     console.error("getNotifications error:", e);
-    return [];
+    throw e;
   }
 }
 

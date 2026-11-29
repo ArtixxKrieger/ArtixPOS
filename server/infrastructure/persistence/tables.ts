@@ -14,7 +14,7 @@ export async function getTables(userId: string): Promise<Table[]> {
     return await db.select().from(tables).where(condition).orderBy(tables.name);
   } catch (error) {
     console.error("Error fetching tables:", error);
-    return [];
+    throw error;
   }
 }
 

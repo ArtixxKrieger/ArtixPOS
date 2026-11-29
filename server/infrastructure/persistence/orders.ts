@@ -27,8 +27,12 @@ export async function getPendingOrders(
       .limit(limit)
       .offset(offset);
   } catch (error) {
+    // Same reasoning as getProducts: an empty array is a legitimate state
+    // ("no open orders"), so returning [] on failure makes a DB hiccup
+    // indistinguishable from "this till has nothing pending" and lets the
+    // client cache that answer.
     console.error("Error fetching pending orders:", error);
-    return [];
+    throw error;
   }
 }
 
@@ -113,6 +117,73 @@ export type PendingOrderFinalizationState =
   | { status: "finalized"; saleId: number | null }
   | { status: "missing" }
   | { status: "unknown" };
+
+/**
+ * Atomically claims a pending order for finalization by soft-deleting it only
+ * if it is still active. Returns true for exactly one caller when several
+ * terminals (or a double-tap) race the same order.
+ *
+ * The previous read-then-write guard could not stop that race: two requests
+ * both read "active", both created a sale, and each Finalize tap carries its
+ * own idempotency key so the key guard never fired either.
+ */
+export async function claimPendingOrderForFinalization(
+  id: number,
+  userId: string,
+): Promise<boolean> {
+  const userIds = await getTenantUserIds(userId);
+  const rows = await db
+    .update(pendingOrders)
+    .set({ deletedAt: new Date().toISOString() } as any)
+    .where(
+      and(
+        eq(pendingOrders.id, id),
+        userIds.length === 1 ? eq(pendingOrders.userId, userIds[0]) : inArray(pendingOrders.userId, userIds),
+        isNull(pendingOrders.deletedAt),
+      ),
+    )
+    .returning({ id: pendingOrders.id });
+  return rows.length > 0;
+}
+
+/**
+ * Releases a claim after the sale failed to persist, so the cashier can retry
+ * instead of losing the order.
+ */
+export async function releasePendingOrderClaim(id: number, userId: string): Promise<void> {
+  const userIds = await getTenantUserIds(userId);
+  await db
+    .update(pendingOrders)
+    .set({ deletedAt: null } as any)
+    .where(
+      and(
+        eq(pendingOrders.id, id),
+        userIds.length === 1 ? eq(pendingOrders.userId, userIds[0]) : inArray(pendingOrders.userId, userIds),
+      ),
+    );
+}
+
+/**
+ * Stamps the saleId without requiring the row to still be active — the claim
+ * has already soft-deleted it, so updatePendingOrder() (which filters
+ * deletedAt IS NULL) would silently skip the stamp.
+ */
+export async function stampPendingOrderSaleId(
+  id: number,
+  userId: string,
+  saleId: number,
+): Promise<void> {
+  const userIds = await getTenantUserIds(userId);
+  await db
+    .update(pendingOrders)
+    .set({ saleId } as any)
+    .where(
+      and(
+        eq(pendingOrders.id, id),
+        userIds.length === 1 ? eq(pendingOrders.userId, userIds[0]) : inArray(pendingOrders.userId, userIds),
+      ),
+    );
+}
 
 /**
  * Reads the finalization state of a pending order *including* soft-deleted rows.

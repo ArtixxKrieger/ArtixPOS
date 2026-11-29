@@ -181,9 +181,12 @@ if (
   return queue.filter((q) => !toRemove.has(q.id!));
 }
 
+// 409 is the replays-are-final class: a sale POST that comes back
+// PENDING_ORDER_ALREADY_FINALIZED / PENDING_ORDER_GONE means the original
+// finalize already succeeded, so retrying five more times just resurfaces a
+// "failed sync" badge for a sale that was actually billed.
 function isPermanentFailure(status: number): boolean {
-
-return [400, 401, 413, 422].includes(status);
+  return [400, 401, 409, 413, 422].includes(status);
 }
 
 interface ProcessResult {

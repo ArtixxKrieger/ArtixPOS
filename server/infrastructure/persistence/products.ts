@@ -8,7 +8,7 @@ import {
   type InsertProduct,
   type StockLog,
 } from "@shared/schema";
-import { eq, and, isNull, inArray, desc, sql, type SQL } from "drizzle-orm";
+import { eq, and, or, isNull, inArray, desc, sql, type SQL } from "drizzle-orm";
 import { getTenantUserIds } from "./base";
 import { createNotification } from "./notifications";
 
@@ -24,15 +24,32 @@ export async function getProducts(
     const offset: number = (isOpts(branchIdOrOpts) ? branchIdOrOpts.offset : undefined) ?? 0;
     const userIds = await getTenantUserIds(userId);
     const conditions: SQL<unknown>[] = [];
-    conditions.push(userIds.length === 1 ? eq(products.userId, userIds[0]) : inArray(products.userId, userIds));
-    if (branchId != null) conditions.push(eq(products.branchId, branchId));
-    const baseQuery = dbRead.select().from(products).where(and(...conditions)).orderBy(desc(products.id));
+    conditions.push(
+      userIds.length === 1 ? eq(products.userId, userIds[0]) : inArray(products.userId, userIds),
+    );
+    // A product with no branchId belongs to the whole tenant (created before
+    // branches existed, or when the tenant had none). Filtering on branch alone
+    // hid those products the moment an active branch was selected, which looks
+    // exactly like "No products found" for a catalogue that does exist.
+    if (branchId != null) {
+      conditions.push(or(eq(products.branchId, branchId), isNull(products.branchId))!);
+    }
+    const baseQuery = dbRead
+      .select()
+      .from(products)
+      .where(and(...conditions))
+      .orderBy(desc(products.id));
     return await (typeof limit === "number" && limit > 0
       ? baseQuery.limit(limit).offset(offset)
       : baseQuery);
   } catch (error) {
+    // Must NOT return [] here. Callers cache the result (products list is
+    // wrapped in cache.getOrFetch with a 2-minute TTL), so a single transient
+    // DB failure used to be cached and served as "this tenant has no products".
+    // Rethrowing lets the route answer 503/500 so the client falls back to its
+    // own cache and retries instead of freezing an empty catalogue.
     console.error("Error fetching products:", error);
-    return [];
+    throw error;
   }
 }
 
@@ -45,11 +62,13 @@ export async function getLowStockProducts(userId: string, branchId?: number | nu
       sql`${products.stock} <= ${products.lowStockThreshold}`,
       userIds.length === 1 ? eq(products.userId, userIds[0]) : inArray(products.userId, userIds),
     ];
-    if (branchId != null) conditions.push(eq(products.branchId, branchId));
+    if (branchId != null) {
+      conditions.push(or(eq(products.branchId, branchId), isNull(products.branchId))!);
+    }
     return await dbRead.select().from(products).where(and(...conditions)).orderBy(products.stock);
   } catch (error) {
     console.error("Error fetching low-stock products:", error);
-    return [];
+    throw error;
   }
 }
 

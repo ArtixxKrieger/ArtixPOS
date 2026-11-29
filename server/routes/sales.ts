@@ -348,31 +348,59 @@ export function registerSaleRoutes(app: Express): void {
       }
 
       const enforcedBranch = await resolveBranchId(req);
-      const sale = await storage.createSale(uid, {
-        ...input,
-        ...overrides,
-        cashierId: input.cashierId ?? uid,
-        branchId: enforcedBranch,
-      });
 
-      // If this sale completes a pending order, stamp the saleId and delete it
-      // inline — saves one full HTTP round-trip vs. the client calling
-      // DELETE /api/pending-orders/:id as a follow-up. The stamp is what lets a
-      // replayed Finalize return this same sale instead of creating a duplicate.
-      if (pendingOrderId) {
-        await storage
-          .updatePendingOrder(pendingOrderId, uid, { saleId: sale.id } as any)
-          .catch((e) =>
-            console.error(`[sale] pending-order saleId stamp failed for ${pendingOrderId}:`, e),
-          );
-        // Awaited on purpose: the client re-fetches the list as soon as it gets
-        // this response, and a fire-and-forget delete lets that fetch return
-        // the just-finalized order — which the cashier would finalize again.
-        await storage
-          .deletePendingOrder(pendingOrderId, uid)
-          .catch((e) =>
-            console.error(`[sale] inline pending-order delete failed for ${pendingOrderId}:`, e),
-          );
+      // Claim the pending order *before* creating the sale. This is the only
+      // step that is atomic: exactly one caller can flip it from active to
+      // finalized. Everything after this point is safe to replay.
+      let claimedPendingOrder = false;
+      if (fromPendingOrder && pendingOrderId) {
+        const claimed = await storage.claimPendingOrderForFinalization(pendingOrderId, uid);
+        if (!claimed) {
+          const state = await storage.getPendingOrderFinalizationState(pendingOrderId, uid);
+          if (state.status === "finalized") {
+            const existing =
+              state.saleId != null && state.saleId > 0
+                ? await storage.getSaleById(state.saleId, uid)
+                : undefined;
+            if (existing) return res.status(201).json(existing);
+          }
+          return res.status(409).json({
+            code:
+              state.status === "missing" ? "PENDING_ORDER_GONE" : "PENDING_ORDER_ALREADY_FINALIZED",
+            message: "This order was already finalized or discarded.",
+          });
+        }
+        claimedPendingOrder = true;
+      }
+
+      let sale: Awaited<ReturnType<typeof storage.createSale>>;
+      try {
+        sale = await storage.createSale(uid, {
+          ...input,
+          ...overrides,
+          cashierId: input.cashierId ?? uid,
+          branchId: enforcedBranch,
+        });
+      } catch (saleErr) {
+        // Give the order back so the cashier can retry instead of losing it.
+        if (claimedPendingOrder && pendingOrderId) {
+          await storage
+            .releasePendingOrderClaim(pendingOrderId, uid)
+            .catch((e) =>
+              console.error(`[sale] claim release failed for ${pendingOrderId}:`, e),
+            );
+        }
+        throw saleErr;
+      }
+
+      // Record which sale completed this order. This is what lets a replayed
+      // Finalize return the original sale instead of charging the customer a
+      // second time. Only stamp an order this request actually claimed —
+      // pendingOrderId can be supplied even when fromPendingOrder is false.
+      if (claimedPendingOrder && pendingOrderId) {
+        await storage.stampPendingOrderSaleId(pendingOrderId, uid, sale.id).catch((e) => {
+          console.error(`[sale] pending-order saleId stamp failed for ${pendingOrderId}:`, e);
+        });
       }
 
       cache.del(dashboardCacheKey(uid, getActiveBranchId(req)));

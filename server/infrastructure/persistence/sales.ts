@@ -48,7 +48,7 @@ export async function getSales(
       .offset(offset);
   } catch (error) {
     console.error("Error fetching sales:", error);
-    return [];
+    throw error;
   }
 }
 

@@ -16,6 +16,16 @@ import {
 import { pool } from "../db";
 import { runAsAdmin } from "../tenant-context";
 
+/**
+ * Product lists are cached per branch (`products:<uid>:b<id>`), so invalidating
+ * only `products:<uid>` left every branch-keyed entry stale: edits, deletes and
+ * stock changes never reached the till until the TTL expired, and a Redis L2
+ * cache keeps those entries alive across deploys.
+ */
+function invalidateProductCache(uid: string) {
+  cache.delByPrefix(productsCacheKey(uid));
+}
+
 export function registerProductRoutes(app: Express): void {
   app.get(api.products.list.path, requireAuth, async (req, res) => {
     const branch = getActiveBranchId(req);
@@ -157,8 +167,7 @@ export function registerProductRoutes(app: Express): void {
 
       const branchId = await resolveBranchId(req);
       const product = await storage.createProduct(uid, { ...input, branchId });
-      cache.del(productsCacheKey(uid));
-      if (branchId != null) cache.del(productsCacheKey(uid) + `:b${branchId}`);
+      invalidateProductCache(uid);
       await auditLog(req, "create", "product", String(product.id), {
         name: product.name,
         price: product.price,
@@ -179,7 +188,7 @@ export function registerProductRoutes(app: Express): void {
       const existing = await storage.getProduct(Number(req.params.id), uid);
       const product = await storage.updateProduct(Number(req.params.id), uid, input);
       if (!product) return res.status(404).json({ message: "Product not found" });
-      cache.del(productsCacheKey(uid));
+      invalidateProductCache(uid);
       const auditMeta: Record<string, unknown> = { name: product.name };
       if (existing && input.price !== undefined && existing.price !== product.price) {
         auditMeta.oldPrice = existing.price;
@@ -230,7 +239,7 @@ export function registerProductRoutes(app: Express): void {
     const uid = getUserId(req);
     const existing = await storage.getProduct(id, uid);
     await storage.deleteProduct(id, uid);
-    cache.del(productsCacheKey(uid));
+    invalidateProductCache(uid);
     await auditLog(req, "delete", "product", String(id), { name: existing?.name });
     res.status(204).end();
   });
@@ -242,7 +251,7 @@ export function registerProductRoutes(app: Express): void {
       const before = await storage.getProduct(Number(req.params.id), uid);
       const product = await storage.adjustStock(Number(req.params.id), uid, delta);
       if (!product) return res.status(404).json({ message: "Product not found" });
-      cache.del(productsCacheKey(uid));
+      invalidateProductCache(uid);
       await auditLog(req, "stock_adjust", "product", String(product.id), {
         name: product.name,
         delta,
@@ -262,7 +271,7 @@ export function registerProductRoutes(app: Express): void {
       const before = await storage.getProduct(Number(req.params.id), uid);
       const product = await storage.setStock(Number(req.params.id), uid, stock);
       if (!product) return res.status(404).json({ message: "Product not found" });
-      cache.del(productsCacheKey(uid));
+      invalidateProductCache(uid);
       await auditLog(req, "stock_set", "product", String(product.id), {
         name: product.name,
         fromStock: before?.stock ?? null,
@@ -410,7 +419,7 @@ export function registerProductRoutes(app: Express): void {
         }
       }
 
-      cache.del(productsCacheKey(uid));
+      invalidateProductCache(uid);
       res.json({ created, updated, errors, errorList });
     } catch (err) {
       if (!handleZodError(err, res)) next(err);

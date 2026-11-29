@@ -122,6 +122,9 @@ export interface IStorage {
     id: number,
     userId: string,
   ): Promise<import("../infrastructure/persistence/orders").PendingOrderFinalizationState>;
+  claimPendingOrderForFinalization(id: number, userId: string): Promise<boolean>;
+  releasePendingOrderClaim(id: number, userId: string): Promise<void>;
+  stampPendingOrderSaleId(id: number, userId: string, saleId: number): Promise<void>;
 
   getSales(
     userId: string,
@@ -562,6 +565,9 @@ export class DatabaseStorage implements IStorage {
   updatePendingOrder = ordersModule.updatePendingOrder;
   deletePendingOrder = ordersModule.deletePendingOrder;
   getPendingOrderFinalizationState = ordersModule.getPendingOrderFinalizationState;
+  claimPendingOrderForFinalization = ordersModule.claimPendingOrderForFinalization;
+  releasePendingOrderClaim = ordersModule.releasePendingOrderClaim;
+  stampPendingOrderSaleId = ordersModule.stampPendingOrderSaleId;
 
   getSales = salesModule.getSales;
   getSaleById = salesModule.getSaleById;

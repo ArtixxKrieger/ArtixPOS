@@ -25,7 +25,7 @@ export async function getSuppliers(userId: string): Promise<Supplier[]> {
     return await db.select().from(suppliers).where(condition).orderBy(suppliers.name);
   } catch (error) {
     console.error("Error fetching suppliers:", error);
-    return [];
+    throw error;
   }
 }
 

@@ -168,10 +168,12 @@ export function useCreateSale() {
       return result;
     },
     onSuccess: async (result) => {
-      queryClient.setQueriesData({ queryKey: [BASE_URL] }, (old: any[] | undefined) => [
-        result,
-        ...(old ?? []),
-      ]);
+      // A replayed Finalize returns the *original* sale, so prepending blindly
+      // would list the same sale twice (and double it in the offline cache).
+      queryClient.setQueriesData({ queryKey: [BASE_URL] }, (old: any[] | undefined) => {
+        const withoutDuplicate = (old ?? []).filter((s: any) => s?.id !== result.id);
+        return [result, ...withoutDuplicate];
+      });
       const fresh = queryClient.getQueryData<any[]>([BASE_URL]);
       if (fresh) setCached(BASE_URL, fresh);
 

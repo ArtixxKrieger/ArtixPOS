@@ -22,7 +22,7 @@ import {
   Bell,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
 import { patchCached } from "@/lib/offline-db";
@@ -110,12 +110,42 @@ export default function PendingOrders() {
   const staleOrders = (orders as PendingOrder[]).filter((o) => elapsedMin(o.createdAt) >= 15);
 
   const handleDiscard = (orderId: number) => {
+    // Double-tapping Discard used to schedule two DELETEs (the map entry was
+    // overwritten without clearing), and a tap that landed while a finalize was
+    // in flight could delete the order the sale was being written for.
+    if (submittingRef.current.has(orderId)) return;
+    const existing = pendingDiscards.current.get(orderId);
+    if (existing) clearTimeout(existing);
+
     const timer = setTimeout(() => {
-      deleteOrder.mutate(orderId);
       pendingDiscards.current.delete(orderId);
+      deleteOrder.mutate(orderId);
     }, 4000);
     pendingDiscards.current.set(orderId, timer);
   };
+
+  const cancelPendingDiscard = (orderId: number) => {
+    const timer = pendingDiscards.current.get(orderId);
+    if (timer) {
+      clearTimeout(timer);
+      pendingDiscards.current.delete(orderId);
+    }
+  };
+
+  // Unmounting (or navigating away) used to leave the 4 s timers armed, and the
+  // discard was silently lost when the page reloaded before they fired.
+  useEffect(() => {
+    const discards = pendingDiscards.current;
+    return () => {
+      discards.forEach((timer, orderId) => {
+        clearTimeout(timer);
+        deleteOrder.mutate(orderId);
+      });
+      discards.clear();
+    };
+    // deleteOrder is a stable mutation object from react-query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const currency = settings?.currency || "₱";
   const isFoodBeverage = (settings as any)?.businessType === "food_beverage";
@@ -123,6 +153,8 @@ export default function PendingOrders() {
   const handleComplete = (order: PendingOrder) => {
     if (submittingRef.current.has(order.id)) return;
     submittingRef.current.add(order.id);
+    // A queued discard would fire a DELETE against the order we are finalizing.
+    cancelPendingDiscard(order.id);
     // Discard any in-flight list refresh that predates this finalize —
     // it would otherwise re-add the order we are about to remove.
     bumpPendingOrdersEpoch();
@@ -419,7 +451,7 @@ export default function PendingOrders() {
                     variant="ghost"
                     className="h-12 rounded-none rounded-bl-3xl hover:bg-destructive/8 hover:text-destructive text-muted-foreground text-xs font-bold tracking-wide border-r border-border/30 disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => canVoidOrder && handleDiscard(order.id)}
-                    disabled={!canVoidOrder}
+                    disabled={!canVoidOrder || submittingRef.current.has(order.id)}
                     title={!canVoidOrder ? "You don't have permission to void orders" : undefined}
                     data-testid={`button-discard-${order.id}`}
                   >

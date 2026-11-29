@@ -1,6 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
 import { db } from "../server/db";
-import { getPendingOrderFinalizationState, claimPendingOrderForFinalization } from "../server/infrastructure/persistence/orders";
+import {
+  getPendingOrderFinalizationState,
+  claimPendingOrderForFinalization,
+} from "../server/infrastructure/persistence/orders";
+import {
+  createSale,
+  PendingOrderAlreadyFinalizedError,
+} from "../server/infrastructure/persistence/sales";
 import { isDuplicateCheckout, CHECKOUT_DUPLICATE_WINDOW_MS } from "../client/src/pages/pos/utils";
 
 vi.mock("../server/infrastructure/persistence/base", () => ({
@@ -94,11 +101,36 @@ describe("claimPendingOrderForFinalization", () => {
     expect(await claimPendingOrderForFinalization(9, "u1")).toBe(false);
   });
 
-  it("only claims rows that are not already deleted", async () => {
+  it("only claims rows that are still active and not already billed", async () => {
     const { where } = captureClaim([{ id: 9 }]);
     await claimPendingOrderForFinalization(9, "u1");
     const fragments = sqlFragments(where.mock.calls[0][0]).map((f) => f.toLowerCase());
-    expect(fragments.some((f) => f.includes("is null"))).toBe(true);
+    // deleted_at IS NULL (not discarded) and sale_id IS NULL (not billed).
+    expect(fragments.filter((f) => f.includes("is null")).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("createSale finalizing a pending order", () => {
+  /**
+   * The claim and the INSERT must share one transaction: the claim's row lock
+   * is what stops a second finalize, so the insert may only run after a claim
+   * actually won. If this ever regresses, a double-tap bills twice again.
+   */
+  it("never inserts a sale when the pending order was already billed", async () => {
+    const insert = vi.fn(() => ({ values: vi.fn(() => ({ returning: vi.fn() })) }));
+    const tx = {
+      update: () => ({
+        set: () => ({ where: () => ({ returning: () => Promise.resolve([]) }) }),
+      }),
+      insert,
+    };
+    (db as any).transaction = (cb: (t: unknown) => Promise<unknown>) => cb(tx);
+
+    await expect(
+      createSale("u1", { subtotal: "100", tax: "0", total: "100", items: [] } as any, 9),
+    ).rejects.toBeInstanceOf(PendingOrderAlreadyFinalizedError);
+
+    expect(insert).not.toHaveBeenCalled();
   });
 });
 

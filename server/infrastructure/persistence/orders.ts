@@ -118,21 +118,26 @@ export type PendingOrderFinalizationState =
   | { status: "missing" }
   | { status: "unknown" };
 
+/** A drizzle handle — either the pool-backed `db` or a transaction. */
+type UpdateExecutor = Pick<typeof db, "update">;
+
 /**
  * Atomically claims a pending order for finalization by soft-deleting it only
  * if it is still active. Returns true for exactly one caller when several
  * terminals (or a double-tap) race the same order.
  *
- * The previous read-then-write guard could not stop that race: two requests
- * both read "active", both created a sale, and each Finalize tap carries its
- * own idempotency key so the key guard never fired either.
+ * Pass the transaction that also inserts the sale: the UPDATE takes a row lock
+ * that is held until commit, so a concurrent claimer blocks and then matches
+ * zero rows. That is what makes a duplicate sale impossible rather than just
+ * unlikely.
  */
 export async function claimPendingOrderForFinalization(
   id: number,
   userId: string,
+  executor: UpdateExecutor = db,
 ): Promise<boolean> {
   const userIds = await getTenantUserIds(userId);
-  const rows = await db
+  const rows = await executor
     .update(pendingOrders)
     .set({ deletedAt: new Date().toISOString() } as any)
     .where(
@@ -140,27 +145,14 @@ export async function claimPendingOrderForFinalization(
         eq(pendingOrders.id, id),
         userIds.length === 1 ? eq(pendingOrders.userId, userIds[0]) : inArray(pendingOrders.userId, userIds),
         isNull(pendingOrders.deletedAt),
+        // An order that already carries a saleId has been billed. Claiming it
+        // again is what produced duplicate sales, so refuse even when the row
+        // was never soft-deleted.
+        isNull(pendingOrders.saleId),
       ),
     )
     .returning({ id: pendingOrders.id });
   return rows.length > 0;
-}
-
-/**
- * Releases a claim after the sale failed to persist, so the cashier can retry
- * instead of losing the order.
- */
-export async function releasePendingOrderClaim(id: number, userId: string): Promise<void> {
-  const userIds = await getTenantUserIds(userId);
-  await db
-    .update(pendingOrders)
-    .set({ deletedAt: null } as any)
-    .where(
-      and(
-        eq(pendingOrders.id, id),
-        userIds.length === 1 ? eq(pendingOrders.userId, userIds[0]) : inArray(pendingOrders.userId, userIds),
-      ),
-    );
 }
 
 /**
@@ -172,9 +164,10 @@ export async function stampPendingOrderSaleId(
   id: number,
   userId: string,
   saleId: number,
+  executor: UpdateExecutor = db,
 ): Promise<void> {
   const userIds = await getTenantUserIds(userId);
-  await db
+  await executor
     .update(pendingOrders)
     .set({ saleId } as any)
     .where(

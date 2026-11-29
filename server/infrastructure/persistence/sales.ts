@@ -6,6 +6,7 @@ import { eq, and, isNull, isNotNull, inArray, desc, sql } from "drizzle-orm";
 import { getTenantUserIds } from "./base";
 import { updateCustomerStats } from "./customers";
 import { deductIngredientsForSale } from "./inventory";
+import { claimPendingOrderForFinalization, stampPendingOrderSaleId } from "./orders";
 
 export async function getSales(
   userId: string,
@@ -68,11 +69,39 @@ export async function getSaleById(id: number, userId: string): Promise<Sale | un
   }
 }
 
-export async function createSale(userId: string, sale: Omit<InsertSale, "userId">): Promise<Sale> {
+/**
+ * Thrown when two requests try to finalize the same pending order. The claim
+ * runs inside the sale's own transaction, so the loser of the race never
+ * reaches the INSERT — there is no window in which two sales can be created.
+ */
+export class PendingOrderAlreadyFinalizedError extends Error {
+  readonly code = "PENDING_ORDER_ALREADY_FINALIZED";
+  constructor(readonly pendingOrderId: number) {
+    super(`Pending order ${pendingOrderId} was already finalized`);
+    this.name = "PendingOrderAlreadyFinalizedError";
+  }
+}
+
+export async function createSale(
+  userId: string,
+  sale: Omit<InsertSale, "userId">,
+  finalizePendingOrderId?: number | null,
+): Promise<Sale> {
   try {
     const saleInput = sale as any;
 
     return await db.transaction(async (tx) => {
+      // Claim first: the row lock lives until commit, so a second finalize
+      // blocks here and then finds no active row.
+      if (finalizePendingOrderId != null) {
+        const claimed = await claimPendingOrderForFinalization(
+          finalizePendingOrderId,
+          userId,
+          tx,
+        );
+        if (!claimed) throw new PendingOrderAlreadyFinalizedError(finalizePendingOrderId);
+      }
+
       const [userRow] = await tx
         .select({ tenantId: users.tenantId })
         .from(users)
@@ -127,6 +156,12 @@ export async function createSale(userId: string, sale: Omit<InsertSale, "userId"
           saleHash,
         } as any)
         .returning();
+
+      // Same transaction: a finalized order is never left without its saleId,
+      // so a replay can always return the original sale.
+      if (finalizePendingOrderId != null) {
+        await stampPendingOrderSaleId(finalizePendingOrderId, userId, created.id, tx);
+      }
 
       // Fire-and-forget side effects after transaction commits
       if (sale.customerId) {

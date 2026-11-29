@@ -122,9 +122,6 @@ export interface IStorage {
     id: number,
     userId: string,
   ): Promise<import("../infrastructure/persistence/orders").PendingOrderFinalizationState>;
-  claimPendingOrderForFinalization(id: number, userId: string): Promise<boolean>;
-  releasePendingOrderClaim(id: number, userId: string): Promise<void>;
-  stampPendingOrderSaleId(id: number, userId: string, saleId: number): Promise<void>;
 
   getSales(
     userId: string,
@@ -139,7 +136,11 @@ export interface IStorage {
     },
   ): Promise<Sale[]>;
   getSaleById(id: number, userId: string): Promise<Sale | undefined>;
-  createSale(userId: string, sale: Omit<InsertSale, "userId">): Promise<Sale>;
+  createSale(
+    userId: string,
+    sale: Omit<InsertSale, "userId">,
+    finalizePendingOrderId?: number | null,
+  ): Promise<Sale>;
   softDeleteSale(id: number, userId: string, deletedBy: string, reason?: string): Promise<boolean>;
   getDeletedSales(userId: string): Promise<Sale[]>;
   deductIngredientsForSale(
@@ -565,9 +566,6 @@ export class DatabaseStorage implements IStorage {
   updatePendingOrder = ordersModule.updatePendingOrder;
   deletePendingOrder = ordersModule.deletePendingOrder;
   getPendingOrderFinalizationState = ordersModule.getPendingOrderFinalizationState;
-  claimPendingOrderForFinalization = ordersModule.claimPendingOrderForFinalization;
-  releasePendingOrderClaim = ordersModule.releasePendingOrderClaim;
-  stampPendingOrderSaleId = ordersModule.stampPendingOrderSaleId;
 
   getSales = salesModule.getSales;
   getSaleById = salesModule.getSaleById;

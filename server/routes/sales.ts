@@ -5,7 +5,7 @@ import { api } from "@shared/routes";
 import { requireAuth, requireManagerOrAbove } from "../middleware";
 import { emit as emitTenantEvent } from "../events";
 import { getRolePermissionForRole } from "../admin-storage";
-import { getSaleTimestamp } from "../infrastructure/persistence/sales";
+import { getSaleTimestamp, PendingOrderAlreadyFinalizedError } from "../infrastructure/persistence/sales";
 import { getClosedShiftsForUser } from "../infrastructure/persistence/shifts";
 import { cache, dashboardCacheKey, salesCacheKey } from "../cache";
 import { pool } from "../db";
@@ -148,7 +148,9 @@ export function registerSaleRoutes(app: Express): void {
         typeof (req.body as Record<string, unknown>).idempotencyKey === "string"
           ? ((req.body as Record<string, unknown>).idempotencyKey as string)
           : undefined;
-      const idemTid = getTenantId(req);
+      // Fall back to the account id: a solo tenant has no tenantId, and
+      // skipping the guard there lets a queued checkout replay bill twice.
+      const idemTid = getTenantId(req) ?? getUserId(req);
       if (rawIdemKey && idemTid) {
         const ck = `idem:sale:${idemTid}:${rawIdemKey}`;
         const hit = await cache.getAsync<object>(ck);
@@ -349,19 +351,30 @@ export function registerSaleRoutes(app: Express): void {
 
       const enforcedBranch = await resolveBranchId(req);
 
-      // Claim the pending order *before* creating the sale. This is the only
-      // step that is atomic: exactly one caller can flip it from active to
-      // finalized. Everything after this point is safe to replay.
-      let claimedPendingOrder = false;
-      if (fromPendingOrder && pendingOrderId) {
-        const claimed = await storage.claimPendingOrderForFinalization(pendingOrderId, uid);
-        if (!claimed) {
-          const state = await storage.getPendingOrderFinalizationState(pendingOrderId, uid);
-          if (state.status === "finalized") {
-            const existing =
-              state.saleId != null && state.saleId > 0
-                ? await storage.getSaleById(state.saleId, uid)
-                : undefined;
+      let sale: Awaited<ReturnType<typeof storage.createSale>>;
+      try {
+        // The pending-order claim runs inside createSale's own transaction, so
+        // a concurrent second finalize cannot reach the INSERT at all.
+        sale = await storage.createSale(
+          uid,
+          {
+            ...input,
+            ...overrides,
+            cashierId: input.cashierId ?? uid,
+            branchId: enforcedBranch,
+          },
+          fromPendingOrder ? pendingOrderId : undefined,
+        );
+      } catch (err) {
+        if (err instanceof PendingOrderAlreadyFinalizedError) {
+          // Someone already billed this order — replay their sale instead of
+          // charging the customer twice.
+          const state = await storage.getPendingOrderFinalizationState(
+            err.pendingOrderId,
+            uid,
+          );
+          if (state.status === "finalized" && state.saleId != null && state.saleId > 0) {
+            const existing = await storage.getSaleById(state.saleId, uid);
             if (existing) return res.status(201).json(existing);
           }
           return res.status(409).json({
@@ -370,37 +383,7 @@ export function registerSaleRoutes(app: Express): void {
             message: "This order was already finalized or discarded.",
           });
         }
-        claimedPendingOrder = true;
-      }
-
-      let sale: Awaited<ReturnType<typeof storage.createSale>>;
-      try {
-        sale = await storage.createSale(uid, {
-          ...input,
-          ...overrides,
-          cashierId: input.cashierId ?? uid,
-          branchId: enforcedBranch,
-        });
-      } catch (saleErr) {
-        // Give the order back so the cashier can retry instead of losing it.
-        if (claimedPendingOrder && pendingOrderId) {
-          await storage
-            .releasePendingOrderClaim(pendingOrderId, uid)
-            .catch((e) =>
-              console.error(`[sale] claim release failed for ${pendingOrderId}:`, e),
-            );
-        }
-        throw saleErr;
-      }
-
-      // Record which sale completed this order. This is what lets a replayed
-      // Finalize return the original sale instead of charging the customer a
-      // second time. Only stamp an order this request actually claimed —
-      // pendingOrderId can be supplied even when fromPendingOrder is false.
-      if (claimedPendingOrder && pendingOrderId) {
-        await storage.stampPendingOrderSaleId(pendingOrderId, uid, sale.id).catch((e) => {
-          console.error(`[sale] pending-order saleId stamp failed for ${pendingOrderId}:`, e);
-        });
+        throw err;
       }
 
       cache.del(dashboardCacheKey(uid, getActiveBranchId(req)));

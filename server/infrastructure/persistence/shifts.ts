@@ -81,9 +81,6 @@ export async function closeShift(id: number, userId: string, closingBalance: str
     );
     const totalExpensesAmount = shiftExpenses.reduce((acc, e) => acc + parseFloat(e.amount || "0"), 0);
 
-    // BIR Grand Accumulated Total (GAT): running gross-sales counter since POS first use.
-    // gatBeginning = the previous closed shift's gatEnding (or 0 for the very first shift).
-    // gatEnding    = gatBeginning + this shift's gross sales.
     const [lastClosedShift] = await db
       .select({ gatEnding: shifts.gatEnding })
       .from(shifts)

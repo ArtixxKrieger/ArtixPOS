@@ -3,7 +3,6 @@ import tsPlugin from "@typescript-eslint/eslint-plugin";
 import prettierConfig from "eslint-config-prettier";
 import reactHooksPlugin from "eslint-plugin-react-hooks";
 
-// ── Shared base rules ─────────────────────────────────────────────────────────
 const tsRules = {
   ...tsPlugin.configs["recommended"].rules,
   "@typescript-eslint/no-explicit-any": "off",
@@ -13,7 +12,6 @@ const tsRules = {
 };
 
 export default [
-  // ── Server + shared code: strict unused-vars (errors block CI) ─────────────
   {
     files: ["server/**/*.ts", "shared/**/*.ts", "script/**/*.ts"],
     languageOptions: {
@@ -30,7 +28,6 @@ export default [
     },
   },
 
-  // ── Client code: warn on unused vars (rapid UI development has more churn) ──
   {
     files: ["client/src/**/*.ts", "client/src/**/*.tsx"],
     languageOptions: {
@@ -47,7 +44,6 @@ export default [
         "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" },
       ],
-      // Hooks rules — rules-of-hooks is an error (real runtime bug); exhaustive-deps is a warning
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
       "react-hooks/set-state-in-effect": "off",

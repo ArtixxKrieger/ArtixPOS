@@ -187,8 +187,6 @@ export function foldQueue(queue: QueuedMutation[]): QueuedMutation[] {
   return queue.filter((q) => !toRemove.has(q.id!));
 }
 
-// PENDING_ORDER_ALREADY_FINALIZED / PENDING_ORDER_GONE are 409s: the original
-// finalize already succeeded, so replaying only resurfaces a failed-sync badge.
 function isPermanentFailure(status: number): boolean {
   return [400, 401, 409, 413, 422].includes(status);
 }
@@ -244,8 +242,6 @@ const ALWAYS_INVALIDATE = [
   ["/api/analytics"],
   ["/api/reports"],
   ["/api/sales"],
-  // A queued sale POST may finalize a pending order server-side; refresh the
-  // list so the sidebar badge does not keep counting it.
   ["/api/pending-orders"],
 ];
 
@@ -260,11 +256,6 @@ function deriveInvalidationKeys(synced: QueuedMutation[]): string[][] {
 
 let _syncKick: ReturnType<typeof setTimeout> | null = null;
 
-/**
- * Retry soon after queueing instead of waiting for a reload or an online
- * event — a sale queued while the connection was still up would otherwise sit
- * in the queue indefinitely.
- */
 export function scheduleSync(delayMs = 1_500): void {
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
   if (_syncKick) clearTimeout(_syncKick);

@@ -11,8 +11,6 @@ import { LandingHero } from "./LandingHero";
 import { LandingHowItWorks } from "./LandingHowItWorks";
 import { LandingPricing } from "./LandingPricing";
 import { LandingSecurity } from "./LandingSecurity";
-// Below-the-fold showcase; it is the only consumer of framer-motion, so loading
-// it on demand keeps ~130 KB of animation code off the initial login paint.
 const LandingShowcase = lazy(() =>
   import("./LandingShowcase").then((m) => ({ default: m.LandingShowcase })),
 );

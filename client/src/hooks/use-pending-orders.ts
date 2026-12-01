@@ -15,13 +15,6 @@ import { statsDayIdbKey } from "@/lib/cache-keys";
 
 const LIST_URL = api.pendingOrders.list.path;
 
-/**
- * Bumped whenever a mutation changes the pending-order list locally. The
- * IDB-first read fires a background refresh on mount; if that fetch was
- * started before the mutation landed, its response still contains the old
- * list (e.g. an order that was just finalized) and writing it back makes the
- * finalized order reappear — which is exactly what leads to a duplicate sale.
- */
 let listEpoch = 0;
 export function bumpPendingOrdersEpoch() {
   listEpoch++;
@@ -196,10 +189,6 @@ export function useCreatePendingOrder() {
         });
       }
 
-      // The server creates the sale immediately for non-deferred businesses, so
-      // the dashboard has to reflect it right away instead of waiting for the
-      // next visit. Patch the offline snapshot too: the dashboard renders that
-      // snapshot first, and a stale one makes the sale look missing.
       if ((result as any)?.saleId != null) {
         const idbStats = await getCached<any>(statsDayIdbKey());
         if (idbStats && Array.isArray(idbStats.todaySales)) {
@@ -221,9 +210,6 @@ export function useCreatePendingOrder() {
             deductions.set(pid, (deductions.get(pid) ?? 0) + qty);
         }
         if (deductions.size > 0) {
-          // Guard: if the updater returns undefined React Query v5 removes the
-          // cache entry entirely, causing a full loading flash until the next
-          // refetch.  Only call setQueryData when products are already cached.
           const cachedProducts = queryClient.getQueryData<Product[]>(["/api/products"]);
           if (Array.isArray(cachedProducts) && cachedProducts.length > 0) {
             queryClient.setQueryData<Product[]>(["/api/products"], (old) =>

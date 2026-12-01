@@ -47,7 +47,7 @@ export default function POS() {
       className="flex gap-5 page-enter"
       style={{
         height: isMobile
-          ? // 196px = 52px header + 40px page padding + 104px nav padding
+          ?
             isImmersiveMode
             ? "calc(100dvh - 56px)"
             : "calc(100dvh - 196px)"

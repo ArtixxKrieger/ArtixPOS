@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * ArtixPOS — first-time setup script
- * Run:  node scripts/setup.js
- *
- * What it does:
- *   1. Checks Node.js version (needs v18+)
- *   2. Copies .env.example → .env  (skips if already exists)
- *   3. Generates a secure SESSION_SECRET and writes it into .env
- *   4. Checks whether DATABASE_URL has been set — shows instructions if not
- */
 
 import { existsSync, readFileSync, writeFileSync, copyFileSync } from "fs";
 import { randomBytes } from "crypto";
@@ -41,7 +31,6 @@ console.log(`╚═════════════════════�
 
 let hasErrors = false;
 
-// ── Step 1: Node.js version check ────────────────────────────────────────────
 step("Checking Node.js version...");
 const [major] = process.versions.node.split(".").map(Number);
 if (major < 18) {
@@ -52,7 +41,6 @@ if (major < 18) {
   ok(`Node.js ${process.versions.node} — OK`);
 }
 
-// ── Step 2: Copy .env.example → .env ─────────────────────────────────────────
 step("Setting up .env file...");
 if (existsSync(envFile)) {
   warn(".env already exists — leaving it untouched.");
@@ -65,7 +53,6 @@ if (existsSync(envFile)) {
   ok("Created .env from .env.example");
 }
 
-// ── Step 3: Generate SESSION_SECRET if missing ────────────────────────────────
 step("Checking SESSION_SECRET...");
 let env = readFileSync(envFile, "utf8");
 const secretPlaceholder = /SESSION_SECRET=replace-with-a-64-character[^\n]*/;
@@ -83,7 +70,6 @@ if (secretMissing) {
   ok("SESSION_SECRET is already set.");
 }
 
-// ── Step 4: Check DATABASE_URL ────────────────────────────────────────────────
 step("Checking DATABASE_URL...");
 
 const dbLineMatch = env.match(/^DATABASE_URL=(.*)$/m);
@@ -117,7 +103,6 @@ if (dbIsSet) {
 `);
 }
 
-// ── Step 5: Offer to run db:push if DATABASE_URL is ready ────────────────────
 if (dbIsSet) {
   step("Running database schema push...");
   try {
@@ -129,7 +114,6 @@ if (dbIsSet) {
   }
 }
 
-// ── Summary ───────────────────────────────────────────────────────────────────
 console.log(`\n${BOLD}${"─".repeat(40)}${RESET}`);
 
 if (hasErrors) {

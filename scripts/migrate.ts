@@ -1,14 +1,3 @@
-/**
- * scripts/migrate.ts
- *
- * Idempotent schema migration runner.
- * Runs at build time on Vercel (via `vercel-build`) so every deployment
- * automatically applies new columns and tables to Supabase.
- * Also safe to run manually at any time.
- *
- * Usage:
- *   npx tsx scripts/migrate.ts
- */
 
 import pg from "pg";
 
@@ -21,24 +10,17 @@ if (!process.env.DATABASE_URL) {
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
 
-// ---------------------------------------------------------------------------
-// All statements are idempotent (IF NOT EXISTS / EXCEPTION WHEN duplicate).
-// Add new ones at the bottom so ordering is always additive.
-// ---------------------------------------------------------------------------
 
 const MIGRATIONS: string[] = [
-  // ── Products ──────────────────────────────────────────────────────────────
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS expiry_date text`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS batch_number text`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS requires_prescription boolean DEFAULT false`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS generic_name text`,
 
-  // ── Time logs ─────────────────────────────────────────────────────────────
   `ALTER TABLE time_logs ADD COLUMN IF NOT EXISTS break_start text`,
   `ALTER TABLE time_logs ADD COLUMN IF NOT EXISTS break_minutes integer DEFAULT 0`,
   `ALTER TABLE time_logs ADD COLUMN IF NOT EXISTS clock_out_notes text`,
 
-  // ── Shifts ────────────────────────────────────────────────────────────────
   `ALTER TABLE shifts ADD COLUMN IF NOT EXISTS cash_in text DEFAULT '0'`,
   `ALTER TABLE shifts ADD COLUMN IF NOT EXISTS cash_out text DEFAULT '0'`,
   `ALTER TABLE shifts ADD COLUMN IF NOT EXISTS cash_adjustments text`,
@@ -48,7 +30,6 @@ const MIGRATIONS: string[] = [
   `ALTER TABLE shifts ADD COLUMN IF NOT EXISTS gat_beginning text DEFAULT '0'`,
   `ALTER TABLE shifts ADD COLUMN IF NOT EXISTS gat_ending text DEFAULT '0'`,
 
-  // ── User settings ─────────────────────────────────────────────────────────
   `ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS pos_features jsonb`,
   `ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS notification_preferences jsonb`,
   `ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS mikrotik_enabled integer DEFAULT 0`,
@@ -59,14 +40,11 @@ const MIGRATIONS: string[] = [
   `ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS mikrotik_hotspot_profile text DEFAULT 'default'`,
   `ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS mikrotik_use_ssl integer DEFAULT 0`,
 
-  // ── Users ─────────────────────────────────────────────────────────────────
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at text`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS active_branch_id integer REFERENCES branches(id) ON DELETE SET NULL`,
 
-  // ── Wi-Fi vouchers ────────────────────────────────────────────────────────
   `ALTER TABLE wifi_vouchers ADD COLUMN IF NOT EXISTS mikrotik_user_id text`,
 
-  // ── FK cascade constraints ────────────────────────────────────────────────
   `DO $$ BEGIN
     ALTER TABLE product_sizes
       ADD CONSTRAINT fk_product_sizes_product
@@ -91,7 +69,6 @@ const MIGRATIONS: string[] = [
       FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE;
   EXCEPTION WHEN duplicate_object THEN NULL; END $$`,
 
-  // ── New tables ────────────────────────────────────────────────────────────
   `CREATE TABLE IF NOT EXISTS user_sessions (
     id           text NOT NULL,
     jti          text NOT NULL,

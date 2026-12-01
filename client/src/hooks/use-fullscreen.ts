@@ -18,10 +18,6 @@ function readState(): FullscreenState {
   return { native: !!getFullscreenElement(), immersive: isImmersive() };
 }
 
-/**
- * Unified fullscreen state: native Fullscreen API where available, immersive
- * (chrome-hiding) mode as the fallback so the control is never missing.
- */
 export function useFullscreen() {
   const [state, setState] = useState<FullscreenState>(readState);
 
@@ -41,10 +37,8 @@ export function useFullscreen() {
 
   return {
     isFullscreen: state.native || state.immersive,
-    /** Chrome-hiding fallback is active — the header/nav are hidden. */
     isImmersiveMode: state.immersive,
     toggleFullscreen,
-    // Installed app → no browser chrome left to hide.
     canToggle: !isStandaloneDisplay(),
     isNative: isFullscreenSupported(),
   };

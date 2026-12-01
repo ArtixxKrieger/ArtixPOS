@@ -17,12 +17,6 @@ export interface CheckoutSubmitStamp {
   at: number;
 }
 
-/**
- * True when the exact same cart is being submitted again inside the
- * double-tap window. The cart is cleared synchronously on checkout but React
- * may not have re-rendered before the second tap lands, so the button's
- * disabled state can't be relied on — and two taps mean two orders, two sales.
- */
 export function isDuplicateCheckout(
   last: CheckoutSubmitStamp | null | undefined,
   signature: string,

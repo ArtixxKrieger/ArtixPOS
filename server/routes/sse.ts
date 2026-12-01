@@ -54,7 +54,6 @@ export function registerSseRoutes(app: Express): void {
         }
         knownPendingCount = count;
       } catch {
-        // Ignore transient polling errors
       }
     }
 

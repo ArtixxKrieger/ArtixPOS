@@ -145,7 +145,6 @@ app.get("/api/health", async (req, res) => {
   const now = Date.now();
   const t = () => Date.now();
 
-  // ── Database check ────────────────────────────────────────────────────────
   let db: { status: string; latencyMs: number; error?: string };
   const dbStart = t();
   try {
@@ -155,7 +154,6 @@ app.get("/api/health", async (req, res) => {
     db = { status: "error", latencyMs: t() - dbStart, error: err?.message ?? "unreachable" };
   }
 
-  // ── Redis check ───────────────────────────────────────────────────────────
   let redis: { status: string; latencyMs: number; error?: string };
   const { getRedis } = await import("./redis");
   const redisClient = getRedis();
@@ -175,19 +173,16 @@ app.get("/api/health", async (req, res) => {
     }
   }
 
-  // ── DB connection pool stats ──────────────────────────────────────────────
   const poolStats = {
     total: (pool as any).totalCount ?? null,
     idle: (pool as any).idleCount ?? null,
     waiting: (pool as any).waitingCount ?? null,
   };
 
-  // ── Overall status ────────────────────────────────────────────────────────
   const dbOk = db.status === "ok";
   const redisOk = redis.status === "ok" || redis.status === "not_configured";
   const overall: "ok" | "degraded" | "down" = !dbOk ? "down" : !redisOk ? "degraded" : "ok";
 
-  // ── Auth ──────────────────────────────────────────────────────────────────
   const metricsToken = process.env.METRICS_TOKEN;
   const authHeader = req.headers.authorization ?? "";
   const isAuthed = metricsToken ? authHeader === `Bearer ${metricsToken}` : false;
@@ -195,7 +190,6 @@ app.get("/api/health", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
 
   if (!isAuthed) {
-    // Public: minimal, plus the deployed commit so the live build is obvious.
     return res.status(dbOk ? 200 : 503).json({
       status: overall,
       ts: new Date(now).toISOString(),
@@ -204,24 +198,19 @@ app.get("/api/health", async (req, res) => {
     });
   }
 
-  // ── Memory ────────────────────────────────────────────────────────────────
   const mem = process.memoryUsage();
   const mb = (n: number) => Math.round(n / 1_048_576);
 
-  // ── CPU / OS ──────────────────────────────────────────────────────────────
   const os = await import("os");
-  const loadAvg = os.loadavg(); // 1m, 5m, 15m
+  const loadAvg = os.loadavg();
   const cpuCount = os.cpus().length;
   const totalMemMb = Math.round(os.totalmem() / 1_048_576);
   const freeMemMb = Math.round(os.freemem() / 1_048_576);
 
-  // ── App metrics ───────────────────────────────────────────────────────────
   const metrics = getMetricsSnapshot();
 
-  // ── Circuit breakers ──────────────────────────────────────────────────────
   const breakers = getAllBreakerStates();
 
-  // ── Cache ─────────────────────────────────────────────────────────────────
   const cacheSize = cache.size();
 
   res.status(dbOk ? 200 : 503).json({
@@ -496,11 +485,6 @@ async function initializeApp() {
 let _initDone = false;
 
 async function _doInit() {
-  // Each step is individually guarded. The app MUST always return so the
-  // login page loads. If a critical step fails we log it prominently and
-  // continue — individual routes will return errors instead of crashing
-  // the entire app. The _initDone flag prevents duplicate registration
-  // when the Vercel handler retries initialization.
   if (_initDone) return app;
 
   try {
@@ -518,8 +502,6 @@ async function _doInit() {
   }
 
   try {
-    // ensureTables runs on ALL environments — fast DDL only (no indexes).
-    // Creates missing tables and columns so the schema is always in sync.
     await ensureTables();
   } catch (e: any) {
     console.error("[migrations] ensureTables failed:", e.message);
@@ -644,9 +626,6 @@ if (process.env.VERCEL !== "1") {
       const port = process.env.PORT || "5000";
       const parsedPort = parseInt(port, 10);
 
-      // Listen first so the platform detects the open port immediately.
-      // initializeApp (which includes slow Vite dev-server startup) runs
-      // after the port is open and continues in the same async chain.
       await new Promise<void>((resolve, reject) => {
         httpServer.once("error", (error: any) => {
           if (error.code === "EADDRINUSE") {

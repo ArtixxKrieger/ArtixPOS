@@ -9,8 +9,6 @@ import { useLoginController } from "./hooks/use-login-controller";
 
 export default function Login() {
   const { isLoading, signingIn, isDark, authCard, landing, forgot, debug } = useLoginController();
-  // The marketing landing is desktop-only. Gating the mount in JS (not just CSS)
-  // keeps its DOM, gsap timelines and scroll triggers off phones entirely.
   const isDesktop = useIsDesktop();
 
   if (isLoading || signingIn) return null;

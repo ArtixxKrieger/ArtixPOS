@@ -6,13 +6,10 @@ import type { PosController } from "../hooks/use-pos-controller";
 
 export function MobileCartPill({ ctl }: { ctl: PosController }) {
   const { t, cart, cartCount, setCartOpen, pillBouncing, setPillBouncing, currency, total } = ctl;
-  // 63px clears the bottom nav; with the nav hidden there is nothing to clear.
   const { isImmersiveMode } = useFullscreen();
 
   if (cart.length === 0) return null;
 
-  // Portaled to body: `.page-enter` sets `contain: layout`, which makes it the
-  // containing block for fixed children and pins this bar mid-screen on phones.
   return createPortal(
     <div
       className="md:hidden fixed left-3 right-3 z-40 pointer-events-none"

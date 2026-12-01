@@ -13,17 +13,6 @@
   }
 }
 
-/* ── Smooth theme transitions ──────────────────────────────────────────────
- * When .theme-transitioning is on <html>, every element with a class
- * attribute transitions its colour properties over 150 ms.  We target
- * [class] instead of * to skip text nodes and unstyled elements, keeping
- * the transition lightweight.
- *
- * Only background-color, border-color, and color are transitioned — fill,
- * stroke, and box-shadow are excluded because they cause expensive repaints.
- *
- * Reduced-motion users get an instant switch (the rule is wrapped in
- * prefers-reduced-motion: no-preference).                             */
 @media (prefers-reduced-motion: no-preference) {
   html.theme-transitioning,
   html.theme-transitioning [class],
@@ -41,7 +30,6 @@
     --font-sans:
       "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-    /* ── Light mode — Zinc/Blue enterprise, ultra-clean ─────────── */
     --background: 0 0% 98.5%;
     --foreground: 240 10% 3.9%;
 
@@ -71,7 +59,6 @@
     --ring: 217 91% 60%;
     --radius: 0.5rem;
 
-    /* Sidebar — zinc-100, blue accent */
     --sidebar-background: 240 4.8% 95.9%;
     --sidebar-foreground: 240 10% 3.9%;
     --sidebar-primary: 217 91% 60%;
@@ -81,7 +68,6 @@
     --sidebar-border: 240 5.9% 90%;
     --sidebar-ring: 217 91% 60%;
 
-    /* Charts */
     --chart-1: 217 91% 60%;
     --chart-2: 142 71% 45%;
     --chart-3: 38 92% 55%;
@@ -90,7 +76,6 @@
   }
 
   .dark {
-    /* ── Dark mode — Zinc-950 base, blue-500 accent ───────────── */
     --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
 
@@ -119,7 +104,6 @@
     --input: 240 6% 10%;
     --ring: 217 91% 60%;
 
-    /* Sidebar — #111111 surface */
     --sidebar-background: 240 6% 7%;
     --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 217 91% 60%;
@@ -129,7 +113,6 @@
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217 91% 60%;
 
-    /* Charts */
     --chart-1: 217 91% 60%;
     --chart-2: 142 71% 52%;
     --chart-3: 38 92% 62%;
@@ -156,12 +139,10 @@
     text-rendering: optimizeSpeed;
   }
 
-  /* Dark — flat zinc-950, no gradient */
   .dark body {
     background-color: #09090b;
   }
 
-  /* Light — flat zinc-50, subtle top glow */
   body:not(.dark) {
     background-color: #fafafa;
     background-image: radial-gradient(
@@ -184,10 +165,6 @@
   }
 }
 
-/* ─── Glass utility classes ───────────────────────────────────────────────────
-   backdrop-filter: blur() removed from ALL for mobile GPU performance.
-   High-opacity backgrounds give the same look at zero scroll cost.
-   ─────────────────────────────────────────────────────────────────────────── */
 
 .glass-card {
   background: rgba(255, 255, 255, 0.95);
@@ -204,7 +181,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-/* Sidebar — zinc-100 on light, #111 on dark */
 .glass-sidebar {
   background: #f4f4f5;
   border-right: 1px solid #e4e4e7;
@@ -216,7 +192,6 @@
   box-shadow: 1px 0 16px rgba(0, 0, 0, 0.4);
 }
 
-/* Fixed bottom nav */
 .glass-nav {
   background: rgba(255, 255, 255, 0.98);
   border: 1px solid #e4e4e7;
@@ -234,7 +209,6 @@
   transform: translateZ(0);
 }
 
-/* Sticky headers */
 .glass-header {
   background: rgba(250, 250, 250, 0.97);
   border-bottom: 1px solid #e4e4e7;
@@ -252,7 +226,6 @@
   transform: translateZ(0);
 }
 
-/* Button with glass press feel */
 .glass-btn {
   background: rgba(0, 0, 0, 0.04);
   border: 1px solid rgba(0, 0, 0, 0.08);
@@ -275,7 +248,6 @@
   border-color: rgba(255, 255, 255, 0.13);
 }
 
-/* Cart bar */
 .glass-cart-bar {
   background: rgba(255, 255, 255, 0.99);
   border-top: 1px solid #e4e4e7;
@@ -289,30 +261,21 @@
   will-change: transform;
 }
 
-/* ─── Content visibility — defer paint of off-screen list items ───────────
-   ─────────────────────────────────────────────────────────────────────────── */
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: 0 88px;
 }
 
-/* ─── Immersive mode (fullscreen fallback) ────────────────────────────────
-   Used where the Fullscreen API is unavailable (iOS Safari). Hides the app's
-   own header and bottom nav so content can use the whole screen.
-   ─────────────────────────────────────────────────────────────────────────── */
 html.immersive [data-immersive-hide] {
   display: none !important;
 }
 
-/* The main element reserves space for the fixed bottom nav; drop it while
-   that nav is hidden, otherwise immersive mode leaves a ~104px dead band. */
 @media (max-width: 767px) {
   html.immersive main {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
   }
 }
 
-/* ─── Scrollbar hide ──────────────────────────────────────────────────────── */
 .scrollbar-hide {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -321,7 +284,6 @@ html.immersive [data-immersive-hide] {
   display: none;
 }
 
-/* ─── Press / tap animations ─────────────────────────────────────────────── */
 .btn-press {
   transition:
     transform 0.15s ease,
@@ -337,7 +299,6 @@ html.immersive [data-immersive-hide] {
   min-width: 44px;
 }
 
-/* ─── Safe area padding ───────────────────────────────────────────────────── */
 .pb-safe {
   padding-bottom: max(8px, env(safe-area-inset-bottom, 8px));
 }
@@ -345,7 +306,6 @@ html.immersive [data-immersive-hide] {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* ─── Page transitions ───────────────────────────────────────────────────── */
 @keyframes slide-up {
   from {
     opacity: 0;
@@ -358,8 +318,6 @@ html.immersive [data-immersive-hide] {
 }
 .page-enter {
   animation: slide-up 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-  /* `contain: layout` makes this element the containing block for fixed
-     descendants, so overlays that must track the viewport need a portal. */
   contain: layout style;
 }
 
@@ -377,7 +335,6 @@ html.immersive [data-immersive-hide] {
   animation: fade-in-scale 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Card tap feedback */
 .card-press {
   transition:
     transform 0.15s cubic-bezier(0.16, 1, 0.3, 1),
@@ -387,7 +344,6 @@ html.immersive [data-immersive-hide] {
   transform: scale(0.97);
 }
 
-/* ─── Phantom-UI skeleton colors ─────────────────────────────────────────── */
 :root {
   --phantom-ui-bg: hsl(240, 5%, 84%);
   --phantom-ui-hi: hsl(240, 5%, 94%);
@@ -415,7 +371,6 @@ html.immersive [data-immersive-hide] {
   animation: shimmer 1.6s ease-in-out infinite;
 }
 
-/* ─── Badge pop ──────────────────────────────────────────────────────────── */
 @keyframes badge-pop {
   0% {
     transform: scale(1);
@@ -434,7 +389,6 @@ html.immersive [data-immersive-hide] {
   animation: badge-pop 0.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-/* ─── Cart pill bounce (fires when an item is added) ────────────────────── */
 @keyframes cart-pill-bounce {
   0% {
     transform: translateY(0) scale(1);
@@ -456,7 +410,6 @@ html.immersive [data-immersive-hide] {
   animation: cart-pill-bounce 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-/* ─── Cart item enter ────────────────────────────────────────────────────── */
 @keyframes item-enter {
   from {
     opacity: 0;
@@ -471,7 +424,6 @@ html.immersive [data-immersive-hide] {
   animation: item-enter 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── Number flip ────────────────────────────────────────────────────────── */
 @keyframes num-up {
   from {
     opacity: 0;
@@ -486,7 +438,6 @@ html.immersive [data-immersive-hide] {
   animation: num-up 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── Stagger — tight delays ─────────────────────────────────────────────── */
 .stagger-children > *:nth-child(1) {
   animation-delay: 0ms;
 }
@@ -521,7 +472,6 @@ html.immersive [data-immersive-hide] {
   animation-delay: 200ms;
 }
 
-/* ─── Recharts overrides ──────────────────────────────────────────────────── */
 .recharts-wrapper,
 .recharts-wrapper svg {
   background: transparent !important;
@@ -532,7 +482,6 @@ html.immersive [data-immersive-hide] {
   outline: none !important;
 }
 
-/* ─── Animated gradient text (CSS only, GPU composited) ─────────────────── */
 @keyframes gradient-shift {
   0% {
     background-position: 0% 50%;
@@ -552,7 +501,6 @@ html.immersive [data-immersive-hide] {
   background-clip: text;
 }
 
-/* ─── Shiny button shimmer (CSS only, no JS) ─────────────────────────────── */
 @keyframes shimmer-slide {
   0% {
     transform: translateX(-100%) skewX(-15deg);
@@ -580,7 +528,6 @@ html.immersive [data-immersive-hide] {
   pointer-events: none;
 }
 
-/* ─── Dot pulse (feature list dots on login) ─────────────────────────────── */
 @keyframes dot-pulse {
   0%,
   100% {
@@ -596,7 +543,6 @@ html.immersive [data-immersive-hide] {
   animation: dot-pulse 2.4s ease-in-out infinite;
 }
 
-/* ─── Orb float (ambient background orbs) ───────────────────────────────── */
 @keyframes orb-float-a {
   0%,
   100% {
@@ -631,7 +577,6 @@ html.immersive [data-immersive-hide] {
   animation: orb-float-a 14s ease-in-out infinite reverse;
 }
 
-/* ─── Card glow on hover ─────────────────────────────────────────────────── */
 .glow-hover-card {
   transition:
     box-shadow 0.25s ease,
@@ -644,7 +589,6 @@ html.immersive [data-immersive-hide] {
   transform: translateY(-1px);
 }
 
-/* ─── Nav item active — blue accent ──────────────────────────────────────── */
 @keyframes nav-left-glow {
   0%,
   100% {
@@ -667,7 +611,6 @@ html.immersive [data-immersive-hide] {
   animation: nav-left-glow 3s ease-in-out infinite;
 }
 
-/* ─── Global table row hover ─────────────────────────────────────────────── */
 tbody tr {
   transition: background-color 0.13s ease;
 }
@@ -675,7 +618,6 @@ tbody tr:hover {
   background-color: hsl(var(--primary) / 0.04) !important;
 }
 
-/* ─── Enhanced input / textarea focus glow (global) ─────────────────────── */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
 textarea:focus {
   box-shadow:
@@ -686,7 +628,6 @@ textarea:focus {
     border-color 0.15s ease;
 }
 
-/* ─── Clickable list row ─────────────────────────────────────────────────── */
 .row-interactive {
   transition:
     background-color 0.12s ease,
@@ -700,7 +641,6 @@ textarea:focus {
   transform: scale(0.998);
 }
 
-/* ─── Stagger-reveal for card grids ─────────────────────────────────────── */
 .stagger-reveal > * {
   opacity: 0;
   animation: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -721,7 +661,6 @@ textarea:focus {
   animation-delay: 200ms;
 }
 
-/* ─── Section mini-card hover (for stat cells inside glass-card grids) ───── */
 .mini-stat-card {
   transition:
     background-color 0.18s ease,
@@ -736,7 +675,6 @@ textarea:focus {
   transform: translateY(-1px);
 }
 
-/* ─── POS product card image sweep on hover ─────────────────────────────── */
 @keyframes card-sweep {
   from {
     transform: translateX(-130%) skewX(-12deg);
@@ -771,7 +709,6 @@ textarea:focus {
   animation: card-sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ─── Checkout button pulse when cart has items ──────────────────────────── */
 @keyframes checkout-ready {
   0%,
   100% {
@@ -789,14 +726,12 @@ textarea:focus {
   animation: checkout-ready 2.6s ease-in-out infinite;
 }
 
-/* ─── Category pill active glow ──────────────────────────────────────────── */
 .cat-pill-active {
   box-shadow:
     0 0 0 1.5px hsl(var(--primary) / 0.4),
     0 3px 14px hsl(var(--primary) / 0.2) !important;
 }
 
-/* ─── POS quantity chip ──────────────────────────────────────────────────── */
 .qty-chip {
   display: inline-flex;
   align-items: center;
@@ -813,7 +748,6 @@ textarea:focus {
   transition: transform 0.12s ease;
 }
 
-/* ─── Offline / sync banner ──────────────────────────────────────────────── */
 .offline-banner {
   background: hsl(38 92% 50%);
   color: #000;
@@ -824,14 +758,12 @@ textarea:focus {
   padding: 5px 12px;
 }
 
-/* ─── Fullscreen hide scrollbars ─────────────────────────────────────────── */
 :fullscreen body,
 :-webkit-full-screen body,
 :-moz-full-screen body {
   overflow: hidden;
 }
 
-/* ─── Pull-to-refresh spinner ────────────────────────────────────────────── */
 @keyframes ptr-spin {
   from {
     transform: rotate(0deg);
@@ -844,7 +776,6 @@ textarea:focus {
   animation: ptr-spin 0.7s linear infinite;
 }
 
-/* ─── Premium stat card ──────────────────────────────────────────────────── */
 .stat-card {
   position: relative;
   background: white;
@@ -854,7 +785,6 @@ textarea:focus {
   background: #18181b;
 }
 
-/* ─── Sale success flash ──────────────────────────────────────────────────── */
 @keyframes sale-flash {
   0% {
     opacity: 0;
@@ -877,7 +807,6 @@ textarea:focus {
   animation: sale-flash 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ─── Milestone banner ────────────────────────────────────────────────────── */
 @keyframes milestone-in {
   0% {
     opacity: 0;
@@ -902,7 +831,6 @@ textarea:focus {
   animation: milestone-in 3.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ─── Cart item entry ─────────────────────────────────────────────────────── */
 @keyframes item-enter {
   from {
     opacity: 0;
@@ -917,7 +845,6 @@ textarea:focus {
   animation: item-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── Undo chip ───────────────────────────────────────────────────────────── */
 @keyframes undo-in {
   from {
     opacity: 0;
@@ -932,7 +859,6 @@ textarea:focus {
   animation: undo-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── Sidebar nav section label ──────────────────────────────────────────── */
 .nav-section-label {
   font-size: 9.5px;
   font-weight: 700;
@@ -947,7 +873,6 @@ textarea:focus {
   color: hsl(240, 4%, 42%);
 }
 
-/* ─── Remove number input spinners (desktop browsers) ────────────────────── */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;

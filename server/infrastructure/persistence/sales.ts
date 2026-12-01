@@ -69,7 +69,6 @@ export async function getSaleById(id: number, userId: string): Promise<Sale | un
   }
 }
 
-/** The order was already finalized — no sale was created. */
 export class PendingOrderAlreadyFinalizedError extends Error {
   readonly code = "PENDING_ORDER_ALREADY_FINALIZED";
   constructor(readonly pendingOrderId: number) {
@@ -86,10 +85,6 @@ export async function createSale(
   try {
     const saleInput = sale as any;
 
-    // Resolved before the transaction opens on purpose: getTenantUserIds hits
-    // dbSystem, i.e. a SECOND pooled connection. Running it inside the
-    // transaction starved the 2-3 connection Vercel pool and stalled finalize
-    // until the client timed out and queued the sale as offline.
     const tenantUserIds =
       finalizePendingOrderId != null ? await getTenantUserIds(userId) : undefined;
 
@@ -169,7 +164,6 @@ export async function createSale(
         );
       }
 
-      // Fire-and-forget side effects after transaction commits
       if (sale.customerId) {
         void updateCustomerStats(sale.customerId, parseFloat(sale.total) || 0);
       }
@@ -231,7 +225,6 @@ export async function getDeletedSales(userId: string): Promise<Sale[]> {
   }
 }
 
-// ── Dashboard aggregates ──────────────────────────────────────────────────────
 
 export interface DashboardAggregates {
   orderCount: number;
@@ -240,10 +233,6 @@ export interface DashboardAggregates {
   refundTotal: number;
 }
 
-/**
- * Returns all-time aggregated sales totals for a user/tenant + optional branch.
- * Used by GET /api/dashboard/stats.
- */
 export async function getSaleTimestamp(saleId: number): Promise<string | null> {
   const [row] = await db
     .select({ createdAt: sales.createdAt })
@@ -257,7 +246,6 @@ export async function getDashboardAggregates(
   userId: string,
   branchId: number | null,
 ): Promise<DashboardAggregates> {
-  // Scope to the full tenant when the user belongs to one
   const [userRow] = await db
     .select({ tenantId: users.tenantId })
     .from(users)

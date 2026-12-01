@@ -9,21 +9,14 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   error: Error | null;
   componentStack: string | null;
-  /** True while a silent auto-recovery reload is in flight — suppresses the error UI. */
   reloading: boolean;
 }
 
-// ── Error classifiers ─────────────────────────────────────────────────────────
 
-/**
- * Stale/corrupted IndexedDB or React Query cache returned a non-array where an
- * array method (.filter, .map, …) was called. Always recovers after cache clear + reload.
- */
 const isStaleDataError = (err: Error) => {
   const msg = String(err?.message ?? "");
   return (
     err instanceof TypeError &&
-    // Match "St.filter is not a function", "t.map is not a function", etc.
     /\.(filter|map|find|findIndex|forEach|reduce|reduceRight|some|every|flatMap|flat|indexOf|includes)\s+is not a function/.test(msg)
   );
 };
@@ -45,10 +38,6 @@ const isNetworkError = (err: Error) => {
   return /fetch|network|net::|Failed to fetch|NetworkError/i.test(msg);
 };
 
-/**
- * Returns a plain-English description of the error suitable for showing to a
- * non-technical user. Falls back to the raw message when nothing matches.
- */
 function friendlyDescription(err: Error): { title: string; hint: string } {
   if (isStaleDataError(err)) {
     return {
@@ -80,21 +69,17 @@ function friendlyDescription(err: Error): { title: string; hint: string } {
       hint: "A numeric value exceeded its valid bounds. Try again or reload.",
     };
   }
-  // Generic fallback — still friendlier than a raw stack trace
   return {
     title: "Unexpected error",
     hint: "Something went wrong on this page. You can try again or reload.",
   };
 }
 
-// ── Component ─────────────────────────────────────────────────────────────────
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null, componentStack: null, reloading: false };
 
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
-    // Mark reloading immediately for stale-data errors so render() never shows
-    // the error UI — componentDidCatch will trigger the actual reload shortly after.
     return { error, componentStack: null, reloading: isStaleDataError(error) };
   }
 
@@ -102,7 +87,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     console.error("[ErrorBoundary]", error, info);
     this.setState({ componentStack: info.componentStack ?? null });
 
-    // Forward to automatic error capture (fire-and-forget)
     import("@/lib/error-capture").then(({ captureError }) => {
       captureError(
         "react_boundary",
@@ -111,10 +95,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       );
     }).catch(() => {});
 
-    // ── Auto-recovery: stale cache ───────────────────────────────────────────
-    // "X.filter is not a function" means a non-array came back from cache.
-    // Clear React Query + IDB API cache, then reload. SessionStorage guard
-    // prevents an infinite loop if the fresh data is also somehow bad.
     if (isStaleDataError(error)) {
       const key = "artixpos_stale_reload_at";
       const last = Number(sessionStorage.getItem(key) ?? "0");
@@ -130,15 +110,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         } catch {
           window.location.reload();
         }
-        return; // page is reloading — nothing else to do
+        return;
       }
-      // Guard tripped (second crash within 60 s) — show error UI so the user
-      // can act rather than looping. Un-suppress the reloading flag.
       this.setState({ reloading: false });
       return;
     }
 
-    // ── Auto-recovery: stale JS chunk (production only) ──────────────────────
     if (isChunkLoadError(error) && navigator.onLine && import.meta.env.PROD) {
       const key = "artixpos_chunk_reload_at";
       const last = Number(sessionStorage.getItem(key) ?? "0");
@@ -195,7 +172,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const { error, reloading } = this.state;
     if (!error) return this.props.children;
 
-    // Silent auto-recovery in progress — render nothing visible
     if (reloading) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#080810]">
@@ -221,7 +197,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#080810] px-6 py-12">
         <div className="max-w-md w-full text-center space-y-4">
 
-          {/* Icon */}
+          { }
           <div className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center ${
             isOfflineChunk ? "bg-amber-100 dark:bg-amber-900/30" : "bg-red-100 dark:bg-red-900/30"
           }`}>
@@ -238,7 +214,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             )}
           </div>
 
-          {/* Heading + human-readable hint */}
+          { }
           <div>
             <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
               {isOfflineChunk ? "You're offline" : title}
@@ -250,7 +226,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </p>
           </div>
 
-          {/* Offline chunk: minimal actions */}
+          { }
           {isOfflineChunk && (
             <div className="flex gap-2 justify-center pt-1">
               <button type="button" onClick={() => window.history.back()}
@@ -265,7 +241,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
           )}
 
-          {/* Technical detail — collapsed by default, useful for bug reports */}
+          { }
           {!isOfflineChunk && (
             <div className="text-left bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg p-3 text-xs">
               <details>
@@ -290,7 +266,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
           )}
 
-          {/* Action buttons */}
+          { }
           {!isOfflineChunk && (
             <div className="flex items-center justify-center gap-3 pt-2 flex-wrap">
               <button type="button" onClick={this.reset}

@@ -126,10 +126,6 @@ export async function updateAppointment(id: number, userId: string, appt: Partia
   return updated;
 }
 
-/**
- * Checks whether a room or staff member is already booked within the given time window.
- * Returns flags for each conflict type so the route can give a specific error message.
- */
 export async function checkAppointmentConflict(opts: {
   roomId?: number | null;
   staffId?: number | null;

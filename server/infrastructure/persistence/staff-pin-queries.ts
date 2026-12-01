@@ -69,7 +69,6 @@ export async function clearUserPinLock(userId: string): Promise<void> {
   await db.update(users).set({ pinLockedUntil: null }).where(eq(users.id, userId));
 }
 
-/** Sets or clears the hashed PIN. Pass `null` to remove it. */
 export async function setUserPin(userId: string, hashedPin: string | null): Promise<void> {
   await db.update(users).set({ staffPin: hashedPin, pinLockedUntil: null }).where(eq(users.id, userId));
 }

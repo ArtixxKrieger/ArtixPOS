@@ -39,12 +39,3 @@ export const endOfLastMonth = () => {
 
 export const fmtShort = (iso: string) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—";
-
-export const fmtMed = (iso: string) =>
-  iso
-    ? new Date(iso).toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
-    : "—";

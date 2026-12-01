@@ -48,10 +48,10 @@ export default function Branches() {
 
   function handleAddBranch() {
     const atLimit = !isPro
-      ? branches.length >= 1 // Free: 1 branch
+      ? branches.length >= 1
       : !isBusiness
-        ? branches.length >= 1 // Pro: 1 branch
-        : branches.length >= 10; // Business: 10 branches
+        ? branches.length >= 1
+        : branches.length >= 10;
     if (atLimit) {
       setShowUpgradeCard(true);
     } else {
@@ -109,7 +109,7 @@ export default function Branches() {
         )}
       </div>
 
-      {/* Comparison chart (3+ branches) */}
+      { }
       {branches.length >= 2 && <BranchComparisonChart branches={branches} />}
 
       {branches.length === 0 ? (
@@ -150,7 +150,7 @@ export default function Branches() {
         </div>
       )}
 
-      {/* Pro upgrade dialog */}
+      { }
       <Dialog open={showUpgradeCard} onOpenChange={setShowUpgradeCard}>
         <DialogContent className="max-w-sm">
           <div className="flex flex-col items-center text-center gap-4 py-2">
@@ -193,7 +193,7 @@ export default function Branches() {
         </DialogContent>
       </Dialog>
 
-      {/* Branch detail drawer */}
+      { }
       <BranchDetailDrawer
         branch={detailBranch}
         open={!!detailBranch}

@@ -23,19 +23,19 @@ export default function BIRPage() {
       {}
       <PeriodSelectorSection />
 
-      {/* ── X-Report (Live Shift Reading) ─────────────────────────── */}
+      { }
       <XReportSection ctl={ctl} />
 
-      {/* ── Monthly Reports ───────────────────────────────────────── */}
+      { }
       <MonthlyReportsSection ctl={ctl} />
 
-      {/* ── Z-Report Archive ──────────────────────────────────────── */}
+      { }
       <ZArchiveSection ctl={ctl} />
 
-      {/* ── OR Number Gap Detection ───────────────────────────────── */}
+      { }
       <OrGapSection ctl={ctl} />
 
-      {/* ── What's Next (BIR Filing Checklist) ───────────────────── */}
+      { }
       <NextStepsSection ctl={ctl} />
 
       {}

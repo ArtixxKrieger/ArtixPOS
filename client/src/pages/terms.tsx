@@ -510,7 +510,7 @@ export default function TermsOfService() {
               </Body>
             </section>
 
-            {/* 6 */}
+            { }
             <section>
               <SectionAnchor id="free-plan" />
               <SectionHeader num="6" title="Free Plan" />
@@ -528,7 +528,7 @@ export default function TermsOfService() {
               </Body>
             </section>
 
-            {/* 7 */}
+            { }
             <section>
               <SectionAnchor id="refunds" />
               <SectionHeader num="7" title="Refunds & Cancellations" />
@@ -680,7 +680,7 @@ export default function TermsOfService() {
               </Body>
             </section>
 
-            {/* 11 */}
+            { }
             <section>
               <SectionAnchor id="third-party" />
               <SectionHeader num="11" title="Third-Party Services" />
@@ -827,7 +827,7 @@ export default function TermsOfService() {
               </Body>
             </section>
 
-            {/* 16 */}
+            { }
             <section>
               <SectionAnchor id="indemnification" />
               <SectionHeader num="16" title="Indemnification" />
@@ -912,7 +912,7 @@ export default function TermsOfService() {
               </Body>
             </section>
 
-            {/* 19 */}
+            { }
             <section>
               <SectionAnchor id="governing-law" />
               <SectionHeader num="19" title="Governing Law" />
@@ -929,7 +929,7 @@ export default function TermsOfService() {
               </Body>
             </section>
 
-            {/* 20 */}
+            { }
             <section>
               <SectionAnchor id="dispute" />
               <SectionHeader num="20" title="Dispute Resolution" />
@@ -1016,7 +1016,7 @@ export default function TermsOfService() {
               </Body>
             </section>
 
-            {/* 22 */}
+            { }
             <section>
               <SectionAnchor id="contact" />
               <SectionHeader num="22" title="Contact Information" />
@@ -1036,7 +1036,7 @@ export default function TermsOfService() {
             </section>
           </div>
 
-          {/* Footer links */}
+          { }
           <div
             style={{
               marginTop: 72,
@@ -1074,7 +1074,7 @@ export default function TermsOfService() {
         </main>
       </div>
 
-      {/* Mobile: floating Contents button */}
+      { }
       {isMobile && (
         <button
           onClick={() => setTocOpen(true)}
@@ -1123,7 +1123,7 @@ export default function TermsOfService() {
         </button>
       )}
 
-      {/* Mobile: bottom sheet overlay */}
+      { }
       {isMobile && tocOpen && (
         <div
           onClick={() => setTocOpen(false)}
@@ -1137,7 +1137,7 @@ export default function TermsOfService() {
         />
       )}
 
-      {/* Mobile: bottom sheet */}
+      { }
       {isMobile && (
         <div
           onTouchStart={onSheetTouchStart}
@@ -1161,7 +1161,7 @@ export default function TermsOfService() {
             willChange: "transform",
           }}
         >
-          {/* Drag handle */}
+          { }
           <div
             style={{
               display: "flex",
@@ -1225,7 +1225,7 @@ export default function TermsOfService() {
               </button>
             </div>
           </div>
-          {/* Scrollable nav list */}
+          { }
           <nav
             style={{
               overflowY: "auto",

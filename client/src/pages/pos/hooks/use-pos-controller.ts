@@ -110,10 +110,6 @@ export function usePosController() {
 
   const prevCartCountRef = useRef(0);
 
-  // Guards against a double-tap on "Complete Order". The cart is cleared
-  // synchronously inside handleCheckout but React may not have re-rendered
-  // before the second tap lands, so the button's disabled state can't be
-  // trusted on its own — and two taps mean two orders and two sales.
   const lastSubmitRef = useRef<{ signature: string; at: number } | null>(null);
 
   useEffect(() => {
@@ -238,8 +234,6 @@ export function usePosController() {
 
   const [loyaltyPointsToRedeem, setLoyaltyPointsToRedeem] = useState(0);
 
-  // Guard against division by zero if loyaltyRedemptionRate is misconfigured
-  // as 0 — that would produce Infinity, turning the cart total into -Infinity.
   const loyaltyDiscount =
     selectedCustomer && loyaltyPointsToRedeem > 0 && !isScPwd && loyaltyRedemptionRate > 0
       ? loyaltyPointsToRedeem / loyaltyRedemptionRate
@@ -467,8 +461,6 @@ export function usePosController() {
       return;
     }
 
-    // Same cart submitted twice inside the double-tap window → ignore. A new
-    // order has a different signature, so fast back-to-back sales still work.
     const signature = `${cart.map((i) => `${i.cartId}:${i.quantity}`).join("|")}@${actualTotal}`;
     if (isDuplicateCheckout(lastSubmitRef.current, signature, Date.now())) return;
     lastSubmitRef.current = { signature, at: Date.now() };
@@ -569,8 +561,6 @@ export function usePosController() {
         );
         setAutoPrintReceipt(true);
 
-        // Pending orders do NOT update dashboard/sales/customers —
-        // those only update when finalized from the Pending Orders page.
         const newDailyTotal = addToTodayTotal(total);
         checkMilestone(newDailyTotal);
 
@@ -704,8 +694,6 @@ export function usePosController() {
             orderType: isFoodBeverage ? orderType : null,
             notes: `Split bill — ${split.personLabel} (${idx + 1} of ${splits.length})`,
             deferSale: isFoodBeverage,
-            // Each split needs its own idempotency key so a network retry
-            // doesn't create duplicate orders for the same person.
             idempotencyKey: nanoid(),
           } as any);
           succeeded++;

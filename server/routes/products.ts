@@ -29,7 +29,6 @@ export function registerProductRoutes(app: Express): void {
       string
     >;
 
-    // B-pattern: ?barcode=... looks up by barcode
     if (barcode) {
       const { cache: c, barcodeCacheKey, TTL: ttl } = await import("../cache");
       const cacheKey = barcodeCacheKey(uid, barcode);
@@ -41,7 +40,6 @@ export function registerProductRoutes(app: Express): void {
       return res.json(product);
     }
 
-    // B-pattern: filter by lowStock via ?lowStock=true
     if (lowStock === "true") {
       const products = await storage.getLowStockProducts(uid, branch);
       return res.json(products);
@@ -68,7 +66,6 @@ export function registerProductRoutes(app: Express): void {
       });
     }
 
-    // B-pattern: ?format=csv exports products
     if (format === "csv") {
       const HEADERS = [
         "name",

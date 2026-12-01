@@ -20,10 +20,9 @@ import {
   getTenantId,
 } from "../lib/route-utils";
 
-const IDEM_TTL_MS = 60 * 60 * 1000; // 1 hour
-const PERM_CACHE_TTL_MS = 30_000; // 30 s — role permissions change rarely
+const IDEM_TTL_MS = 60 * 60 * 1000;
+const PERM_CACHE_TTL_MS = 30_000;
 
-/** Cached wrapper around getRolePermissionForRole to avoid a DB hit on every sale. */
 async function getRolePermCached(tenantId: string, role: string) {
   const ck = `roleperm:${tenantId}:${role}`;
   const hit = cache.get<Awaited<ReturnType<typeof getRolePermissionForRole>>>(ck);
@@ -46,7 +45,6 @@ export function registerSaleRoutes(app: Express): void {
     const uid = getUserId(req);
     const bid = getActiveBranchId(req);
 
-    // B-pattern: ?status=void is an alias for ?includeVoided=1
     const showVoided = includeVoided === "1" || status === "void";
     const pageLimit = Math.min(Number(limit) || 200, 1000);
 
@@ -141,9 +139,6 @@ export function registerSaleRoutes(app: Express): void {
 
   app.post(api.sales.create.path, requireAuth, async (req, res) => {
     try {
-      // Idempotency guard — prevents the offline-sync queue from creating a
-      // duplicate sale when a request times out on the client but succeeds on
-      // the server.
       const rawIdemKey =
         typeof (req.body as Record<string, unknown>).idempotencyKey === "string"
           ? ((req.body as Record<string, unknown>).idempotencyKey as string)
@@ -167,18 +162,7 @@ export function registerSaleRoutes(app: Express): void {
       const input = bodySchema.parse(req.body);
       const uid = getUserId(req);
 
-      // Never trust client-computed money fields for regular POS cart checkouts:
-      // re-derive subtotal/tax/total from canonical DB product prices to close a
-      // client-side tampering vector (product/size/modifier prices are echoed back
-      // from the client cart and are trivially editable via devtools/network
-      // interception). This only applies when every line item references a real
-      // catalog product by id — other sale-creation flows (appointment checkout,
-      // pending-order completion, ad-hoc service/tip lines) don't carry product
-      // ids in their item shape, so they keep the pre-existing behavior of
-      // trusting their own already-computed totals.
       const rawItems = Array.isArray(input.items) ? (input.items as any[]) : [];
-      // Pending-order completions already had prices server-verified at checkout
-      // time — skip the full catalog re-fetch to avoid the ~500-800 ms round-trip.
       const fromPendingOrder = (req.body as any).fromPendingOrder === true;
       const pendingOrderId =
         typeof (req.body as any).pendingOrderId === "number"
@@ -189,11 +173,6 @@ export function registerSaleRoutes(app: Express): void {
         rawItems.length > 0 &&
         rawItems.every((item) => item?.product?.id != null);
 
-      // Re-finalize guard. A finalized pending order is soft-deleted (and
-      // stamped with its saleId), so any second Finalize tap — typically from a
-      // stale offline list — must replay the original sale instead of creating
-      // another one. Each tap carries its own idempotency key, so the key guard
-      // above cannot catch this.
       if (fromPendingOrder && pendingOrderId) {
         const state = await storage.getPendingOrderFinalizationState(pendingOrderId, uid);
         if (state.status === "finalized") {
@@ -321,8 +300,6 @@ export function registerSaleRoutes(app: Express): void {
           total: round2(recomputedTotal).toFixed(2),
         } as Partial<typeof input>;
       } else {
-        // Non-catalog flow (appointments, pending-order completion, etc.) — keep
-        // the existing permission check against the client-supplied discount.
         if (saleUser?.tenantId && saleUser.role !== "owner") {
           const perm = await getRolePermCached(saleUser.tenantId, saleUser.role);
           if (perm && perm.maxDiscountPercent != null && perm.maxDiscountPercent < 100) {
@@ -383,15 +360,12 @@ export function registerSaleRoutes(app: Express): void {
       cache.del(dashboardCacheKey(uid, getActiveBranchId(req)));
       cache.delByPrefix(`sales:${uid}`);
 
-      // Store idempotency result so a sync-queue replay returns the same sale
       if (rawIdemKey && idemTid) {
         await cache.setAsync(`idem:sale:${idemTid}:${rawIdemKey}`, sale, IDEM_TTL_MS);
       }
 
-      // Send the response first — everything below is post-response background work.
       res.status(201).json(sale);
 
-      // Stock deduction and audit log are fire-and-forget after the response is sent.
       runAsAdmin(pool, async () => {
         for (let attempt = 1; attempt <= 3; attempt++) {
           try {

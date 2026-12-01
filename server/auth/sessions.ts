@@ -1,17 +1,9 @@
-/**
- * User session tracking — one row per active login.
- * Sessions are keyed by `id` (stable UUID) and track the current `jti`
- * (updated on token rotation) so remote logout is always accurate.
- */
 
 import jwt from "jsonwebtoken";
 import { db } from "../db";
 import { userSessions } from "@shared/schema";
 import { and, desc, eq, lt, ne } from "drizzle-orm";
 
-// ---------------------------------------------------------------------------
-// Device / UA parsing
-// ---------------------------------------------------------------------------
 
 export function parseDeviceName(ua: string | undefined): string {
   if (!ua) return "Unknown device";
@@ -36,11 +28,7 @@ export function parseDeviceName(ua: string | undefined): string {
   return `${browser} on ${os}`;
 }
 
-// ---------------------------------------------------------------------------
-// CRUD
-// ---------------------------------------------------------------------------
 
-/** Called right after a JWT is issued at login / register / OAuth. */
 export async function createSession(
   token: string,
   userId: string,
@@ -61,15 +49,9 @@ export async function createSession(
       })
       .onConflictDoNothing();
   } catch {
-    // non-critical — never let this break the login flow
   }
 }
 
-/**
- * Called during token rotation (sliding-window refresh).
- * Updates the session's jti, lastSeenAt, and expiresAt in-place so the
- * session stays visible in the "active sessions" list across rotations.
- */
 export async function updateSessionJti(
   oldJti: string,
   newToken: string,
@@ -86,20 +68,16 @@ export async function updateSessionJti(
       })
       .where(eq(userSessions.jti, oldJti));
   } catch {
-    // non-critical
   }
 }
 
-/** Remove a session by its current jti (called on logout). */
 export async function deleteSession(jti: string): Promise<void> {
   try {
     await db.delete(userSessions).where(eq(userSessions.jti, jti));
   } catch {
-    // non-critical
   }
 }
 
-/** Remove all sessions for a user except the current one. */
 export async function deleteAllOtherSessions(
   userId: string,
   currentJti: string,
@@ -109,14 +87,11 @@ export async function deleteAllOtherSessions(
       .delete(userSessions)
       .where(and(eq(userSessions.userId, userId), ne(userSessions.jti, currentJti)));
   } catch {
-    // non-critical
   }
 }
 
-/** Return all non-expired sessions for a user, pruning stale rows first. */
 export async function listUserSessions(userId: string) {
   const now = new Date().toISOString();
-  // Prune expired rows for this user
   await db
     .delete(userSessions)
     .where(and(eq(userSessions.userId, userId), lt(userSessions.expiresAt, now)));
@@ -127,7 +102,6 @@ export async function listUserSessions(userId: string) {
     .orderBy(desc(userSessions.lastSeenAt));
 }
 
-/** Look up a single session by its stable id (not jti), scoped to a user. */
 export async function getSessionById(id: string, userId: string) {
   const [row] = await db
     .select()

@@ -187,7 +187,7 @@ export default function AdminIndex() {
         </div>
       </div>
 
-      {/* Quick links */}
+      { }
       <div className="grid gap-3 sm:grid-cols-2">
         {QUICK_LINKS.map(link => {
           const Icon = link.icon;
@@ -211,7 +211,7 @@ export default function AdminIndex() {
         })}
       </div>
 
-      {/* Recent Activity Feed */}
+      { }
       <div className="glass-card rounded-3xl overflow-hidden">
         <div className="px-5 py-4 border-b border-border/20 flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -105,9 +105,6 @@ export function useCreateSale() {
   return useMutation({
     mutationFn: async (data: InsertSale) => {
       try {
-        // apiRequest carries the shared 503-retry (jitter + Retry-After) and
-        // the 20s timeout, so a slow mobile connection no longer aborts at 10s
-        // while the server is still writing the sale.
         const res = await apiRequest(api.sales.create.method, api.sales.create.path, data);
         let result: ReturnType<(typeof api.sales.create.responses)[201]["parse"]>;
         try {
@@ -117,10 +114,6 @@ export function useCreateSale() {
         }
         return result;
       } catch (err) {
-        // Queue for background sync only on connectivity failures: no status
-        // (network down/timeout) or a 5xx the retries could not beat. A 4xx is
-        // a definitive answer (e.g. PENDING_ORDER_ALREADY_FINALIZED) and must
-        // surface to the caller, not be replayed later.
         const status = (err as any)?.status as number | undefined;
         if (typeof status === "number" && status < 500) throw err;
 
@@ -153,8 +146,6 @@ export function useCreateSale() {
       }
     },
     onSuccess: async (result) => {
-      // A replayed Finalize returns the *original* sale, so prepending blindly
-      // would list the same sale twice (and double it in the offline cache).
       queryClient.setQueriesData({ queryKey: [BASE_URL] }, (old: any[] | undefined) => {
         const withoutDuplicate = (old ?? []).filter((s: any) => s?.id !== result.id);
         return [result, ...withoutDuplicate];
@@ -162,21 +153,14 @@ export function useCreateSale() {
       const fresh = queryClient.getQueryData<any[]>([BASE_URL]);
       if (fresh) setCached(BASE_URL, fresh);
 
-      // Optimistically add the new sale to the dashboard stats immediately
       const hadStatsInMemory = !!queryClient.getQueryData(["/api/dashboard/stats"]);
       queryClient.setQueryData<any>(["/api/dashboard/stats"], (old: any) => {
         if (!old || !Array.isArray(old.todaySales)) return old;
         const updated = { ...old, todaySales: [result, ...old.todaySales] };
-        // Keep the offline cache in sync too, otherwise the invalidation below
-        // re-reads stale IndexedDB data and clobbers this update until the
-        // background network refetch finishes.
         setCached(statsDayIdbKey(), updated).catch(() => {});
         return updated;
       });
       if (!hadStatsInMemory) {
-        // Dashboard isn't mounted right now, so its first paint will come from
-        // the IndexedDB snapshot. Patch that too, otherwise the new sale is
-        // missing for a beat and the totals look stale.
         const idbStats = await getCached<any>(statsDayIdbKey());
         if (idbStats && Array.isArray(idbStats.todaySales)) {
           await setCached(statsDayIdbKey(), {
@@ -185,7 +169,6 @@ export function useCreateSale() {
           });
         }
       }
-      // Also invalidate so a fresh fetch happens in the background
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
@@ -199,9 +182,6 @@ export function useCreateSale() {
             deductions.set(pid, (deductions.get(pid) ?? 0) + qty);
         }
         if (deductions.size > 0) {
-          // Guard: returning undefined from the updater removes the cache entry
-          // in React Query v5, causing a full loading flash.  Only patch when
-          // products are already in cache.
           const cachedProducts = queryClient.getQueryData<any[]>(["/api/products"]);
           if (Array.isArray(cachedProducts) && cachedProducts.length > 0) {
             queryClient.setQueryData<any[]>(["/api/products"], (old) =>
@@ -249,7 +229,6 @@ export function useDeleteSale() {
       patchCached(BASE_URL, (prev: any[]) =>
         Array.isArray(prev) ? prev.filter((s: any) => s.id !== id) : [],
       );
-      // Voiding a sale affects revenue, stock, and loyalty — refresh all related views
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });

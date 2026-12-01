@@ -10,7 +10,6 @@ const SETTINGS_URL = api.settings.get.path;
 
 const BOOT_SETTINGS_KEY = "artixpos_settings_boot";
 
-// Pre-seeds settings on the next page load so AppRouter skips the LoadingScreen gate.
 export function cacheSettingsForBoot(data: unknown): void {
   try {
     sessionStorage.setItem(BOOT_SETTINGS_KEY, JSON.stringify(data));
@@ -38,8 +37,6 @@ getCached(SETTINGS_URL)
     _prewarmDone = true;
   });
 
-// Persisted to sessionStorage (not a module variable) so it survives the
-// window.location.replace() full-page reload triggered by the login handler.
 const POST_LOGIN_NAV_KEY = "artixpos_post_login_nav";
 
 let _skipLoadingGate = false;
@@ -204,7 +201,6 @@ setCached(SETTINGS_URL, optimistic).catch(() => {});
 _prewarmedSettings = optimistic;
 
 if (!navigator.onLine) {
-        // Revert the optimistic write we already pushed to queryClient + IDB
         if (current !== undefined) {
           queryClient.setQueryData([SETTINGS_URL], current);
           setCached(SETTINGS_URL, current).catch(() => {});
@@ -242,7 +238,6 @@ if (res.status >= 400 && res.status < 500) {
             if (current !== undefined) queryClient.setQueryData([SETTINGS_URL], current);
             _prewarmedSettings = current;
           } else {
-            // 5xx — revert optimistic; user must retry
             if (current !== undefined) queryClient.setQueryData([SETTINGS_URL], current);
             _prewarmedSettings = current;
           }
@@ -265,7 +260,6 @@ queryClient.setQueryData([SETTINGS_URL], result);
       } catch (err) {
         clearTimeout(timer);
         if (isNetworkOrTimeoutError(err)) {
-          // Network failure — revert optimistic so stale data isn't silently saved
           if (current !== undefined) queryClient.setQueryData([SETTINGS_URL], current);
           _prewarmedSettings = current;
         }

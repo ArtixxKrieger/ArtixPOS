@@ -6,9 +6,7 @@ import { initErrorCapture } from "@/lib/error-capture";
 import { restoreImmersive } from "@/lib/fullscreen";
 import { clearShellCaches } from "@/lib/stale-cache";
 
-// Start capturing errors before React renders so nothing is missed
 initErrorCapture();
-// Re-apply the saved immersive preference before the first paint.
 restoreImmersive();
 
 function dismissSplash() {
@@ -58,23 +56,12 @@ document.addEventListener("visibilitychange", () => {
 
 const _swHost = window.location.hostname;
 const _isLocalhost = _swHost === "localhost" || _swHost === "127.0.0.1" || _swHost === "0.0.0.0";
-// Disable SW in Vite dev mode: it can serve stale cached HTML referencing old
-// hashed production assets (which 404 in dev), triggering SW_ASSET_404 reload
-// loops.  The SW is only useful in production builds.
 const _shouldRegisterSW = "serviceWorker" in navigator && !_isLocalhost && !import.meta.env.DEV;
 
 if ("serviceWorker" in navigator) {
   if (_shouldRegisterSW) {
     navigator.serviceWorker.addEventListener("message", (event) => {
       if (event.data?.type === "SW_ASSET_404") {
-        // A hashed chunk returned 404 — the SW already deleted SHELL_CACHE.
-        // Drop the remaining shell caches so the next load gets fresh HTML, but
-        // KEEP the immutable asset cache: it still holds the vendor bundle, and
-        // discarding it makes every user re-download ~1.1 MB after a deploy.
-        // DO NOT trigger a reload: lazyWithRetry (lazy-pages.ts) is the sole
-        // reload mechanism for chunk errors. If both fired independently they
-        // would double-reload on every new deployment, giving users 4-6 total
-        // page loads instead of 1.
         void clearShellCaches();
       }
     });

@@ -1,7 +1,3 @@
-/**
- * Minimal error page — no hooks, no GSAP, no API calls.
- * Renders instantly, never white-screens.
- */
 export default function LoginError() {
   const p = new URLSearchParams(window.location.search);
   const error = p.get("error") ?? "unknown";

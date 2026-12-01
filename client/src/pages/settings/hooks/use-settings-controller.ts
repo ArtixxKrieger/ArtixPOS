@@ -90,7 +90,6 @@ export function useSettingsController() {
 
   const applyTheme = (mode: ThemeMode) => {
     setThemeMode(mode);
-    // Import and call the shared utility so transitions are consistent
     import("@/lib/theme").then(({ applyTheme: apply }) => apply(mode));
   };
 

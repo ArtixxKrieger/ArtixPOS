@@ -143,13 +143,6 @@ export async function getBirSummaryData(
   };
 }
 
-/**
- * Returns all numeric OR numbers for the user's tenant, ordered ascending.
- * Handles both plain numeric strings ("0000001") and the "SR-" prefixed
- * format the system generates ("SR-0000001"), as well as any other
- * uppercase-prefix format ("ABC-0000001"), so gap detection works regardless
- * of which OR number format is in use.
- */
 export async function getBirOrNumbers(userId: string): Promise<number[]> {
   const result = await db.execute(sql`
     SELECT
@@ -175,7 +168,6 @@ export async function getBirOrNumbers(userId: string): Promise<number[]> {
   return (result.rows as any[]).map((r) => Number(r.n));
 }
 
-/** Returns void-trail rows for the user's tenant (latest 1 000 voided sales). */
 export async function getBirVoidTrailRows(userId: string): Promise<Record<string, unknown>[]> {
   const result = await db.execute(sql`
     SELECT
@@ -198,7 +190,6 @@ export async function getBirVoidTrailRows(userId: string): Promise<Record<string
   return result.rows as Record<string, unknown>[];
 }
 
-/** Same data as getBirVoidTrailRows but with all fields needed for CSV export. */
 export async function getBirVoidTrailExportRows(
   userId: string,
 ): Promise<Record<string, unknown>[]> {
@@ -222,7 +213,6 @@ export async function getBirVoidTrailExportRows(
   return result.rows as Record<string, unknown>[];
 }
 
-/** Returns all sales rows needed for hash/integrity verification. */
 export async function getBirHashVerifyRows(
   userId: string,
   opts: { startDate?: string; endDate?: string } = {},
@@ -247,7 +237,6 @@ export async function getBirHashVerifyRows(
   return result.rows as Record<string, unknown>[];
 }
 
-/** Returns refund audit trail rows for CSV export. */
 export async function getBirRefundTrailRows(userId: string): Promise<Record<string, unknown>[]> {
   const result = await db.execute(sql`
     SELECT

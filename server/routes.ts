@@ -251,11 +251,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   registerScheduleRoutes(app);
   registerClientErrorRoutes(app);
 
-  // ── API Versioning — /api/v1/* mirrors /api/* ─────────────────────────
-  // Rewrites "/api/v1/products" → "/api/products" so all existing route
-  // handlers work at both /api and /api/v1 without any code changes.
   app.use("/api/v1", (req, _res, next) => {
-    req.url = "/api" + req.url; // /products → /api/products
+    req.url = "/api" + req.url;
     next();
   });
 

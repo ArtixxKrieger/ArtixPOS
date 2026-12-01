@@ -17,11 +17,6 @@ export type CartItem = {
 export function useCart() {
   const [cart, setCart] = useState<CartItem[]>([]);
 
-  // Keep a ref in sync so stock-check callbacks can always read the latest
-  // cart without listing `cart` as a dependency.  Listing `cart` as a dep on
-  // addToCart/updateQuantity causes new callback references every time an item
-  // is added, which breaks the ProductCard memo() and forces the entire product
-  // grid to re-render on every add-to-cart.
   const cartRef = useRef<CartItem[]>(cart);
   cartRef.current = cart;
 
@@ -73,7 +68,7 @@ const addToCart = useCallback(
       });
       onAdded?.();
     },
-    [], // cart intentionally omitted — read via cartRef to keep callback stable
+    [],
   );
 
 const updateQuantity = useCallback(
@@ -100,7 +95,7 @@ const updateQuantity = useCallback(
           .filter((item) => item.quantity > 0),
       );
     },
-    [], // cart intentionally omitted — read via cartRef to keep callback stable
+    [],
   );
 
 const removeFromCart = useCallback((cartId: string) => {

@@ -21,11 +21,6 @@ export interface PushPayload {
   url?:  string;
 }
 
-/**
- * Filters userIds down to those who have NOT disabled the given
- * notification preference. Users with no row / no preferences set default
- * to enabled (opt-out model).
- */
 async function filterByPreference(
   userIds: string[],
   prefKey: keyof NotificationPreferences,

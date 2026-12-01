@@ -99,18 +99,13 @@ export default function PendingOrders() {
   const [payments, setPayments] = useState<Record<number, string>>({});
   const [completingOrders, setCompletingOrders] = useState<Set<number>>(new Set());
   const pendingDiscards = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
-  // Synchronous guard — React state batching means two rapid taps can both pass
-  // the completingOrders check before the first re-render; a ref is updated
-  // immediately without waiting for a render cycle.
   const submittingRef = useRef<Set<number>>(new Set());
 
-  // Must come after completingOrders is declared to avoid a TDZ crash.
   const displayOrders = (orders as PendingOrder[]).filter((o) => !completingOrders.has(o.id));
 
   const staleOrders = (orders as PendingOrder[]).filter((o) => elapsedMin(o.createdAt) >= 15);
 
   const handleDiscard = (orderId: number) => {
-    // Re-tapping replaces the timer; a tap during finalize is ignored.
     if (submittingRef.current.has(orderId)) return;
     const existing = pendingDiscards.current.get(orderId);
     if (existing) clearTimeout(existing);
@@ -130,7 +125,6 @@ export default function PendingOrders() {
     }
   };
 
-  // Flush armed discards on unmount so they are not lost on navigation.
   useEffect(() => {
     const discards = pendingDiscards.current;
     return () => {
@@ -150,7 +144,6 @@ export default function PendingOrders() {
     if (submittingRef.current.has(order.id)) return;
     submittingRef.current.add(order.id);
     cancelPendingDiscard(order.id);
-    // Discard any in-flight list refresh that predates this finalize.
     bumpPendingOrdersEpoch();
 
     const paidAmount = Number(payments[order.id] ?? order.paymentAmount ?? "0");
@@ -164,8 +157,6 @@ export default function PendingOrders() {
       Array.isArray(old) ? old.filter((o: any) => o.id !== order.id) : old,
     );
 
-    // Every terminal path must run this: a stuck `completingOrders` id hides
-    // the row from the list while the sidebar badge still counts it.
     const finish = () => {
       submittingRef.current.delete(order.id);
       setCompletingOrders((prev) => {
@@ -213,12 +204,8 @@ export default function PendingOrders() {
         onSuccess: (result: any) => {
           finish();
           if (result?._pendingSync) {
-            // Not finalized server-side yet, so keep it listed. The queued POST
-            // carries pendingOrderId and finalizes it once the retry lands.
             return;
           }
-          // The server already soft-deletes the order inside the sale
-          // transaction; drop it from the offline snapshot too.
           patchCached<any>(PENDING_URL, (prev) =>
             Array.isArray(prev) ? prev.filter((o: any) => o.id !== order.id) : [],
           ).catch(() => {});
@@ -228,9 +215,6 @@ export default function PendingOrders() {
         },
         onError: (err: any) => {
           finish();
-          // Already finalized (or gone) server-side: this cached row is
-          // stale — drop it instead of restoring, or the cashier would
-          // finalize (and bill) the same order twice.
           if (
             err?.code === "PENDING_ORDER_ALREADY_FINALIZED" ||
             err?.code === "PENDING_ORDER_GONE"

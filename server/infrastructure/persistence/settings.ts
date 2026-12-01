@@ -48,7 +48,6 @@ export async function updateSettings(userId: string, settings: Partial<InsertUse
   }
 }
 
-// ── Tenant claiming helpers ───────────────────────────────────────────────────
 
 export async function fetchUserById(userId: string): Promise<User | null> {
   const [user] = await runAsAdmin(pool, adminDb =>
@@ -57,11 +56,6 @@ export async function fetchUserById(userId: string): Promise<User | null> {
   return user ?? null;
 }
 
-/**
- * Atomically claims a tenant for the user: sets tenant_id only if it's still NULL.
- * Returns `{ claimed: true }` when this process won the race, or
- * `{ claimed: false, fallbackTenantId }` when another process beat us.
- */
 export async function atomicClaimTenant(
   userId: string,
   tenantId: string,
@@ -82,6 +76,5 @@ export async function deleteOrphanedTenant(tenantId: string): Promise<void> {
   try {
     await db.execute(sql`DELETE FROM tenants WHERE id = ${tenantId}`);
   } catch {
-    // Best-effort cleanup — ignore errors
   }
 }

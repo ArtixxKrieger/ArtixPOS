@@ -47,7 +47,7 @@ export function RouterTab({ ctl }: { ctl: WifiController }) {
   return (
     activeTab === "router" && (
       <div className="px-4 pt-5 space-y-4 max-w-3xl">
-        {/* Vendor Selector */}
+        { }
         <div className="bg-card rounded-2xl border border-border/25 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/20">
             <div className="flex items-center gap-3 min-w-0">
@@ -89,7 +89,7 @@ export function RouterTab({ ctl }: { ctl: WifiController }) {
             </div>
           ) : (
             <div className="px-4 pb-4 space-y-0">
-              {/* Vendor type selector */}
+              { }
               <div className="py-3 border-b border-border/20">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">
                   Router Brand
@@ -178,7 +178,7 @@ export function RouterTab({ ctl }: { ctl: WifiController }) {
                 />
               </SettingRow>
 
-              {/* Vendor-specific extra fields */}
+              { }
               {activeVendor?.extraFields?.map((ef) => (
                 <SettingRow key={ef.key} label={ef.label} hint={ef.placeholder}>
                   <Input
@@ -193,7 +193,7 @@ export function RouterTab({ ctl }: { ctl: WifiController }) {
                 </SettingRow>
               ))}
 
-              {/* Test + status */}
+              { }
               <div className="pt-3 space-y-2">
                 <button
                   type="button"
@@ -238,7 +238,7 @@ export function RouterTab({ ctl }: { ctl: WifiController }) {
           )}
         </div>
 
-        {/* Sync card */}
+        { }
         <div className="bg-card rounded-2xl border border-border/25 shadow-sm overflow-hidden">
           <div className="px-4 py-3.5 border-b border-border/20">
             <p className="text-sm font-semibold">Expire & Sync</p>
@@ -264,7 +264,7 @@ export function RouterTab({ ctl }: { ctl: WifiController }) {
           </div>
         </div>
 
-        {/* Info */}
+        { }
         <div className="bg-muted/40 rounded-2xl border border-border/20 px-4 py-3 space-y-2">
           <div className="flex items-center gap-2">
             <Info className="h-3.5 w-3.5 text-muted-foreground shrink-0" />

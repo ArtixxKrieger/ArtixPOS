@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { hashPassword, verifyPassword } from "../server/crypto";
 
-// ── hashPassword ───────────────────────────────────────────────────────────────
 
 describe("hashPassword", () => {
   it("returns a string in canonical format (hash.salt)", async () => {
@@ -37,7 +36,6 @@ describe("hashPassword", () => {
   });
 });
 
-// ── verifyPassword — canonical format ─────────────────────────────────────────
 
 describe("verifyPassword (canonical format: hash.salt)", () => {
   it("returns true for correct password", async () => {
@@ -87,7 +85,6 @@ describe("verifyPassword (canonical format: hash.salt)", () => {
   });
 });
 
-// ── verifyPassword — legacy format ────────────────────────────────────────────
 
 describe("verifyPassword (legacy format: salt:hash)", () => {
   function buildLegacyHash(password: string): Promise<string> {

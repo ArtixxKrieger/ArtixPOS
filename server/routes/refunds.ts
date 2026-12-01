@@ -19,7 +19,6 @@ export function registerRefundRoutes(app: Express): void {
     const uid = getUserId(req);
     const { saleId } = req.query as Record<string, string>;
 
-    // B-pattern: ?saleId=:id filters by sale
     const list = saleId
       ? await storage.getRefundsBySale(Number(saleId), uid)
       : await storage.getRefunds(uid);

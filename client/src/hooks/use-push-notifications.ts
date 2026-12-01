@@ -40,14 +40,11 @@ export function usePushNotifications(): UsePushNotifications {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Sync permission on mount
   useEffect(() => {
     if (!isSupported) return;
     setPermission(Notification.permission as PushPermission);
   }, [isSupported]);
 
-  // If we think we're subscribed but the push subscription is gone
-  // (e.g. user cleared site data, SW updated), reset the flag.
   useEffect(() => {
     if (!isSupported || !isSubscribed) return;
     navigator.serviceWorker.ready
@@ -61,9 +58,6 @@ export function usePushNotifications(): UsePushNotifications {
       .catch(() => {});
   }, [isSupported, isSubscribed]);
 
-  // Auto-detect: if permission was already granted before (e.g. user
-  // enabled notifications, cleared cache, and came back), check for an
-  // existing push subscription and reconcile without re-prompting.
   useEffect(() => {
     if (!isSupported || isSubscribed || isLoading) return;
     if (permission !== "granted") return;

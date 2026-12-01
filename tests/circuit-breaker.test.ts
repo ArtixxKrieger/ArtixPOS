@@ -4,7 +4,6 @@ import { CircuitBreaker, createBreaker, getAllBreakerStates } from "../server/ci
 const fail = () => Promise.reject(new Error("service unavailable"));
 const succeed = () => Promise.resolve("ok");
 
-// ── Initial state ──────────────────────────────────────────────────────────────
 
 describe("CircuitBreaker initial state", () => {
   it("starts in CLOSED state", () => {
@@ -24,7 +23,6 @@ describe("CircuitBreaker initial state", () => {
   });
 });
 
-// ── CLOSED → OPEN transition ───────────────────────────────────────────────────
 
 describe("CLOSED → OPEN transition", () => {
   it("opens after reaching failureThreshold (default 5)", async () => {
@@ -69,7 +67,6 @@ describe("CLOSED → OPEN transition", () => {
   });
 });
 
-// ── OPEN state — fast-fail ────────────────────────────────────────────────────
 
 describe("OPEN state fast-fail", () => {
   async function openBreaker(name: string, threshold = 3) {
@@ -99,7 +96,6 @@ describe("OPEN state fast-fail", () => {
   });
 });
 
-// ── OPEN → HALF_OPEN transition ───────────────────────────────────────────────
 
 describe("OPEN → HALF_OPEN transition", () => {
   it("transitions to HALF_OPEN after resetTimeout has elapsed", async () => {
@@ -115,7 +111,6 @@ describe("OPEN → HALF_OPEN transition", () => {
   });
 });
 
-// ── HALF_OPEN → CLOSED (recovery) ─────────────────────────────────────────────
 
 describe("HALF_OPEN → CLOSED recovery", () => {
   async function halfOpenBreaker(name: string) {
@@ -144,7 +139,6 @@ describe("HALF_OPEN → CLOSED recovery", () => {
   });
 });
 
-// ── toJSON snapshot ───────────────────────────────────────────────────────────
 
 describe("toJSON snapshot", () => {
   it("includes name, state, failures, and lastFailure", async () => {
@@ -164,7 +158,6 @@ describe("toJSON snapshot", () => {
   });
 });
 
-// ── Global registry ───────────────────────────────────────────────────────────
 
 describe("Global registry via createBreaker / getAllBreakerStates", () => {
   it("createBreaker registers the breaker in the global registry", () => {

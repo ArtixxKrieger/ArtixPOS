@@ -29,7 +29,6 @@ export function getRedis(): Redis | null {
 
 let _authRatelimit: Ratelimit | null | undefined = undefined;
 let _apiRatelimit: Ratelimit | null | undefined = undefined;
-let _aiRatelimit: Ratelimit | null | undefined = undefined;
 
 export function getAuthRatelimit(): Ratelimit | null {
   if (_authRatelimit !== undefined) return _authRatelimit;
@@ -55,19 +54,6 @@ export function getApiRatelimit(): Ratelimit | null {
     analytics: false,
   });
   return _apiRatelimit;
-}
-
-export function getAiRatelimit(): Ratelimit | null {
-  if (_aiRatelimit !== undefined) return _aiRatelimit;
-  const redis = getRedis();
-  if (!redis) { _aiRatelimit = null; return null; }
-  _aiRatelimit = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(60, "1 h"),
-    prefix: "rl:ai",
-    analytics: false,
-  });
-  return _aiRatelimit;
 }
 
 export async function redisGet<T>(key: string): Promise<T | null> {

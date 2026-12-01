@@ -1,8 +1,7 @@
 import { describe, it, expect } from "vitest";
 
-// ── Tenant cache TTL ───────────────────────────────────────────────────────────
 
-const TENANT_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const TENANT_CACHE_TTL = 5 * 60 * 1000;
 
 interface CacheEntry {
   ids: string[];
@@ -35,7 +34,6 @@ class TenantUserCache {
   }
 }
 
-// ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe("Tenant user cache", () => {
   it("returns null for unknown user", () => {
@@ -73,7 +71,6 @@ describe("Tenant user cache", () => {
   });
 });
 
-// ── Tenant isolation logic ────────────────────────────────────────────────────
 
 describe("Tenant data isolation", () => {
   it("user can only access data within their tenant", () => {
@@ -117,7 +114,6 @@ describe("Tenant data isolation", () => {
   });
 });
 
-// ── Role hierarchy ─────────────────────────────────────────────────────────────
 
 describe("Role hierarchy enforcement", () => {
   type Role = "owner" | "manager" | "admin" | "cashier";
@@ -158,7 +154,6 @@ describe("Role hierarchy enforcement", () => {
   });
 });
 
-// ── Revoked token isolation ────────────────────────────────────────────────────
 
 describe("Revoked token set", () => {
   it("empty set allows all tokens", () => {

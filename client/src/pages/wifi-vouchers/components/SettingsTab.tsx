@@ -65,9 +65,9 @@ export function SettingsTab({ ctl }: { ctl: WifiController }) {
     activeTab === "settings" && (
       <div className="px-4 pt-5">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5 items-start">
-          {/* Left: config */}
+          { }
           <div className="space-y-4">
-            {/* Master switch */}
+            { }
             <div className="bg-card rounded-2xl border border-border/25 px-4 shadow-sm">
               <div className="flex items-center justify-between py-3.5">
                 <div className="flex items-center gap-3">
@@ -100,7 +100,7 @@ export function SettingsTab({ ctl }: { ctl: WifiController }) {
               </div>
             </div>
 
-            {/* Network Profiles */}
+            { }
             <SectionLabel icon={Signal}>Network Profiles</SectionLabel>
             <div className="space-y-2">
               {profiles.map((profile) => (
@@ -252,7 +252,7 @@ export function SettingsTab({ ctl }: { ctl: WifiController }) {
               )}
             </div>
 
-            {/* Active Network */}
+            { }
             <SectionLabel icon={Settings2}>Active Network</SectionLabel>
             <div className="bg-card rounded-2xl border border-border/25 px-4 shadow-sm">
               <SettingRow label="Network name (SSID)" hint="Printed on the receipt">
@@ -317,7 +317,7 @@ export function SettingsTab({ ctl }: { ctl: WifiController }) {
               </SettingRow>
             </div>
 
-            {/* Session Duration */}
+            { }
             <SectionLabel icon={Clock}>Session Duration</SectionLabel>
             <div className="bg-card rounded-2xl border border-border/25 px-4 shadow-sm">
               <div className="py-3 border-b border-border/20">
@@ -355,7 +355,7 @@ export function SettingsTab({ ctl }: { ctl: WifiController }) {
               </SettingRow>
             </div>
 
-            {/* Appearance */}
+            { }
             <SectionLabel icon={Receipt}>Voucher Appearance</SectionLabel>
             <div className="bg-card rounded-2xl border border-border/25 px-4 shadow-sm">
               <SettingRow label="Voucher title" hint='Shown on receipt (e.g. "FREE WIFI")'>
@@ -394,7 +394,7 @@ export function SettingsTab({ ctl }: { ctl: WifiController }) {
             </div>
           </div>
 
-          {/* Right: live preview (desktop sticky, mobile inline) */}
+          { }
           <div className="lg:sticky lg:top-[108px] space-y-3">
             <div className="bg-card rounded-2xl border border-border/25 shadow-sm overflow-hidden">
               <div className="flex border-b border-border/20">

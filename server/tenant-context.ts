@@ -90,10 +90,6 @@ export function tenantContextMiddleware(pool: Pool) {
   };
 }
 
-/**
- * Transient connection errors that should be retried rather than
- * propagated immediately to the caller.
- */
 function isTransientConnectionError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? "");
   const lower = msg.toLowerCase();
@@ -148,7 +144,6 @@ export async function runAsAdmin<T>(
     } catch (err) {
       lastErr = err;
       if (!isTransientConnectionError(err)) throw err;
-      // Will retry if attempts remain
     }
   }
   throw lastErr;

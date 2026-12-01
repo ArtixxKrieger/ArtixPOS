@@ -1,11 +1,3 @@
-/**
- * Automatic client-side error capture.
- * Hooks into window.onerror, unhandledrejection, console.error, and React
- * boundaries. Batches payloads and flushes them to POST /api/client-errors
- * using navigator.sendBeacon (works even on tab close) with a fetch fallback.
- *
- * Call initErrorCapture() once, as early as possible (main.tsx).
- */
 
 const ENDPOINT = "/api/client-errors";
 const FLUSH_INTERVAL_MS = 5_000;
@@ -78,14 +70,12 @@ function flush() {
   const batch = _queue.splice(0, _queue.length);
   const body = JSON.stringify(batch);
 
-  // navigator.sendBeacon works during page unload; fetch for normal flushes
   if (typeof navigator.sendBeacon === "function") {
     const blob = new Blob([body], { type: "application/json" });
     const sent = navigator.sendBeacon(ENDPOINT, blob);
     if (sent) return;
   }
 
-  // Fallback: silent fetch (fire-and-forget, don't await)
   fetch(ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -102,11 +92,9 @@ export function initErrorCapture() {
   if (_initialized) return;
   _initialized = true;
 
-  // ── 1. Uncaught JS errors ─────────────────────────────────────────────────
   const prevOnError = window.onerror;
   window.onerror = function (msg, src, line, col, err) {
     const message = String(msg ?? "Unknown error");
-    // Ignore noisy browser-extension / cross-origin noise
     if (message === "Script error." || message === "ResizeObserver loop limit exceeded") {
       return false;
     }
@@ -119,7 +107,6 @@ export function initErrorCapture() {
     return false;
   };
 
-  // ── 2. Unhandled promise rejections ──────────────────────────────────────
   window.addEventListener("unhandledrejection", (event) => {
     const reason = event.reason;
     const message =
@@ -128,7 +115,6 @@ export function initErrorCapture() {
         : typeof reason === "string"
           ? reason
           : "Unhandled promise rejection";
-    // Skip AbortErrors (cancelled fetch) — those are intentional
     if (reason instanceof DOMException && reason.name === "AbortError") return;
     enqueue({
       type: "unhandled_rejection",
@@ -137,11 +123,9 @@ export function initErrorCapture() {
     });
   });
 
-  // ── 3. console.error patch ────────────────────────────────────────────────
   const origConsoleError = console.error.bind(console);
   console.error = (...args: unknown[]) => {
     origConsoleError(...args);
-    // Skip React DevTools noise and our own [ErrorBoundary] logs (captured separately)
     const first = String(args[0] ?? "");
     if (
       first.startsWith("%c") ||
@@ -154,10 +138,8 @@ export function initErrorCapture() {
     enqueue({ type: "console_error", message: truncate(message) });
   };
 
-  // ── 4. Periodic flush ─────────────────────────────────────────────────────
   _flushTimer = setInterval(flush, FLUSH_INTERVAL_MS);
 
-  // ── 5. Flush on tab close / navigation ───────────────────────────────────
   window.addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flush();

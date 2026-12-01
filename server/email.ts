@@ -10,7 +10,6 @@ function getResendApiKey(): string | null {
   return null;
 }
 
-/** Called once at startup — logs which email transport is active without revealing the key. */
 export function logEmailTransportStatus(): void {
   const key = getResendApiKey();
   if (key) {
@@ -35,7 +34,6 @@ let _transporter: Transporter | null | undefined = undefined;
 
 function getTransporter(): Transporter | null {
   if (_transporter !== undefined) return _transporter;
-  // Don't create an SMTP transporter when we'll use Resend's HTTP API instead
   if (getResendApiKey()) {
     _transporter = null;
     return null;
@@ -450,8 +448,6 @@ function emailShell(bodyHtml: string, previewText = ""): string {
 </html>`.trim();
 }
 
-/** VML-safe CTA button — renders as a real rectangle in Outlook, proper button everywhere else.
- *  Always centered within its parent <td>.  Caller must give the parent <td align="center">. */
 function ctaButton(label: string, url: string, color = "#3b82f6"): string {
   const safeHref = escHtml(url);
   return `

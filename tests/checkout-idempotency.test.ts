@@ -14,7 +14,6 @@ vi.mock("../server/infrastructure/persistence/base", () => ({
   getTenantUserIds: async (userId: string) => [userId],
 }));
 
-/** Collects every literal SQL fragment drizzle threaded into a condition. */
 function sqlFragments(value: unknown, out: string[] = []): string[] {
   if (typeof value === "string") {
     out.push(value);
@@ -78,12 +77,6 @@ describe("getPendingOrderFinalizationState", () => {
 });
 
 describe("claimPendingOrderForFinalization", () => {
-  /**
-   * The old guard was read-then-write: two concurrent Finalize taps both read
-   * "active", both created a sale, and each tap carries its own idempotency key
-   * so the key guard never fired. The claim must be a single conditional
-   * UPDATE that only succeeds while the row is still active.
-   */
   function captureClaim(returnedRows: unknown[]) {
     const where = vi.fn(() => ({ returning: () => Promise.resolve(returnedRows) }));
     const set = vi.fn(() => ({ where }));
@@ -105,17 +98,11 @@ describe("claimPendingOrderForFinalization", () => {
     const { where } = captureClaim([{ id: 9 }]);
     await claimPendingOrderForFinalization(9, "u1");
     const fragments = sqlFragments(where.mock.calls[0][0]).map((f) => f.toLowerCase());
-    // deleted_at IS NULL (not discarded) and sale_id IS NULL (not billed).
     expect(fragments.filter((f) => f.includes("is null")).length).toBeGreaterThanOrEqual(2);
   });
 });
 
 describe("createSale finalizing a pending order", () => {
-  /**
-   * The claim and the INSERT must share one transaction: the claim's row lock
-   * is what stops a second finalize, so the insert may only run after a claim
-   * actually won. If this ever regresses, a double-tap bills twice again.
-   */
   it("never inserts a sale when the pending order was already billed", async () => {
     const insert = vi.fn(() => ({ values: vi.fn(() => ({ returning: vi.fn() })) }));
     const tx = {

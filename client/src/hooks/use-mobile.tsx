@@ -18,10 +18,6 @@ export function useIsMobile() {
   return !!isMobile;
 }
 
-/**
- * Synchronous on first render (unlike `useIsMobile`), so desktop-only trees are
- * never mounted on a phone for a frame — which would trigger their dynamic imports.
- */
 export function useIsDesktop() {
   const query = `(min-width: ${MOBILE_BREAKPOINT}px)`;
   const [isDesktop, setIsDesktop] = React.useState(() => window.matchMedia(query).matches);

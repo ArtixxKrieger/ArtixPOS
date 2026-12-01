@@ -45,7 +45,6 @@ export function registerAdminUserRoutes(app: Express) {
         const user = getAuthUser(req);
         const { status, role, sort, order } = req.query as Record<string, string>;
 
-        // B-pattern: ?status=deleted returns soft-deleted users
         if (status === "deleted") {
           if (user.role !== "owner")
             return res.status(403).json({ message: "Only owners can view deleted users." });
@@ -78,12 +77,10 @@ export function registerAdminUserRoutes(app: Express) {
           return safe;
         });
 
-        // B-pattern: ?role=admin filters by role
         if (role) {
           result = result.filter((u: any) => u.role === role);
         }
 
-        // B-pattern: ?sort=name&order=asc
         if (sort) {
           const dir = order === "desc" ? -1 : 1;
           result = [...result].sort((a: any, b: any) => {
@@ -416,7 +413,6 @@ export function registerAdminUserRoutes(app: Express) {
         const dbUser = await getUserById(user.id);
         if (!dbUser) return res.status(404).json({ message: "User not found" });
 
-        // Persist the selected branch to the DB so the next login restores it.
         await (db.update(users) as any)
           .set({ activeBranchId: branchId })
           .where(eq(users.id, user.id));

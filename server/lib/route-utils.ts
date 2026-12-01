@@ -5,10 +5,6 @@ import { eq } from "drizzle-orm";
 import { branches as branchesTable } from "@shared/schema";
 import { createAuditLog } from "../admin-storage";
 
-/**
- * Connection / infrastructure errors that should never be shown verbatim
- * to end users — they contain internal details (limits, IPs, stack traces).
- */
 const SENSITIVE_ERROR_PATTERNS: Array<[RegExp, string]> = [
   [/max client connections/i, "Our servers are temporarily overloaded — please retry in a moment."],
   [/too many clients/i, "Our servers are temporarily overloaded — please retry in a moment."],
@@ -24,17 +20,12 @@ const SENSITIVE_ERROR_PATTERNS: Array<[RegExp, string]> = [
   [/connection timeout/i, "The request timed out — please check your connection and retry."],
   [/timeout exceeded/i, "The request timed out — please retry."],
   [/client was closed/i, "The connection was interrupted — please retry."],
-  // Drizzle ORM wraps raw SQL in its error messages — never expose those to users.
   [/Failed query:/i, "A database error occurred — please try again."],
   [/column .+ does not exist/i, "A database error occurred — please try again."],
   [/relation .+ does not exist/i, "A database error occurred — please try again."],
   [/syntax error/i, "A database error occurred — please try again."],
 ];
 
-/**
- * Replace infrastructure error messages with user-friendly text.
- * Returns the original message if no sensitive pattern matches.
- */
 export function sanitizeUserError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "Unknown error");
   for (const [pattern, friendly] of SENSITIVE_ERROR_PATTERNS) {
@@ -43,7 +34,6 @@ export function sanitizeUserError(err: unknown): string {
   return raw;
 }
 
-/** Short user-safe message for use in URL query params (redirects). */
 export function sanitizeUserErrorForRedirect(err: unknown): string {
   const msg = sanitizeUserError(err);
   return msg.length > 120 ? msg.slice(0, 117) + "..." : msg;
@@ -118,9 +108,7 @@ export function handleZodError(err: unknown, res: Response): boolean {
   return false;
 }
 
-// ── B-pattern helpers ────────────────────────────────────────────────────
 
-/** Parses ?page and ?limit from query params with safe defaults. */
 export function parsePagination(query: Record<string, string>): {
   page: number;
   limit: number;
@@ -131,7 +119,6 @@ export function parsePagination(query: Record<string, string>): {
   return { page, limit, offset: (page - 1) * limit };
 }
 
-/** Standard B-pattern response: { data, meta: { page, limit, total } } */
 export function paginatedResponse<T>(
   res: Response,
   data: T[],
@@ -143,9 +130,4 @@ export function paginatedResponse<T>(
     data,
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
   });
-}
-
-/** Standard success envelope: { data } */
-export function successResponse<T>(res: Response, data: T, status = 200): void {
-  res.status(status).json({ data });
 }

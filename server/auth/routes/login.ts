@@ -41,13 +41,6 @@ export function registerLoginRoutes(app: Express) {
           });
       }
 
-      // Look up by email, not by the "email_<hash>" id we'd construct for a
-      // fresh email/password signup. An account that originally signed up
-      // via Google has an id like "google_<id>" — if it later sets a
-      // password via "Forgot password", that password lives on the SAME
-      // row, keyed by its original google_ id, not an email_ id. Looking up
-      // by id here would silently miss that account and always report
-      // "Invalid email or password" even with the correct password.
       const user = await runAsAdmin(pool, async (adminDb) => {
         const [row] = await adminDb
           .select()
@@ -57,9 +50,6 @@ export function registerLoginRoutes(app: Express) {
         return row ?? null;
       });
 
-      // Any account with a passwordHash set can log in with a password,
-      // regardless of which provider it originally signed up with (e.g. a
-      // Google account that later set a password via "Forgot password").
       if (!user || !user.passwordHash) {
         recordFailedAttempt(ip);
         recordEmailFailedAttempt(normalizedEmail);
@@ -126,7 +116,6 @@ export function registerLoginRoutes(app: Express) {
     const uid = req.user?.id;
     const tid = req.user?.tenantId ?? null;
 
-    // Revoke the token used to authenticate this request (Bearer or cookie)
     if (jti && uid && exp) {
       const expiresAt = new Date(exp * 1000).toISOString();
       await revokeToken(jti, uid, expiresAt);
@@ -134,12 +123,6 @@ export function registerLoginRoutes(app: Express) {
       logAuthEvent({ userId: uid, tenantId: tid, action: "logout" });
     }
 
-    // A browser can carry TWO separate sessions at once — a cookie AND a
-    // Bearer token in localStorage (e.g. after email verification, invite
-    // redemption, or native OAuth) — each with its OWN jti. jwtAuthMiddleware
-    // only populates req.tokenJti from ONE of them, so explicitly check both
-    // the cookie and the Authorization header here and revoke whichever
-    // JTI(s) weren't already covered above.
     const extraTokens: string[] = [];
     const cookieToken = (req as any).cookies?.[AUTH_COOKIE];
     if (cookieToken) extraTokens.push(cookieToken);
@@ -156,7 +139,6 @@ export function registerLoginRoutes(app: Express) {
           deleteSession(cp.jti).catch(() => {});
         }
       } catch {
-        // token already expired or invalid — nothing to revoke
       }
     }
 

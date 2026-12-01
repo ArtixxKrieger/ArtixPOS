@@ -97,7 +97,6 @@ export default function Refunds() {
       const res = await nativeFetch("/api/refunds");
       if (!res.ok) return [];
       const json = await res.json();
-      // API returns paginated envelope { data, meta } — extract the array
       return Array.isArray(json) ? json : (json.data ?? []);
     },
   });

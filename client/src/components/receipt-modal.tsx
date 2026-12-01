@@ -48,7 +48,6 @@ export interface ReceiptData {
   orderNumber?: number | null;
   cashierName?: string;
   wifiVoucher?: { code: string; durationMinutes: number; ssid?: string; password?: string };
-  // BIR Compliance
   orNumber?: string;
   discountType?: "regular" | "sc" | "pwd";
   scPwdId?: string;
@@ -106,7 +105,6 @@ export function ReceiptModal({ open, onClose, receipt, autoPrint = false }: Rece
   const storePhone = s.phone ?? "";
   const storeEmail = s.emailContact ?? "";
 
-  // BIR compliance fields from settings
   const storeTin = s.tin ?? "";
   const ptuNumber = s.ptuNumber ?? "";
   const accreditationNumber = s.accreditationNumber ?? "";
@@ -114,7 +112,6 @@ export function ReceiptModal({ open, onClose, receipt, autoPrint = false }: Rece
   const vatRegistered = (s.vatRegistered ?? 1) === 1;
   const taxRate = parseFloat(s.taxRate ?? "12") || 12;
 
-  // BIR receipt fields
   const isScPwd = receipt.discountType === "sc" || receipt.discountType === "pwd";
   const vatableSales = receipt.vatableSales ?? (isScPwd ? 0 : receipt.subtotal - receipt.discount);
   const vatExemptSales =
@@ -126,7 +123,6 @@ export function ReceiptModal({ open, onClose, receipt, autoPrint = false }: Rece
 
   const handlePrint = () => {
     if (printer.connected) {
-      // Close immediately so cashier can start next sale
       onClose();
       const receiptData = {
         storeName: receipt.storeName ?? s.storeName ?? "",
@@ -148,7 +144,6 @@ export function ReceiptModal({ open, onClose, receipt, autoPrint = false }: Rece
         cashierName: receipt.cashierName,
         dateStr: format(now, "MMM d, yyyy h:mm a"),
         customerName: receipt.customerName,
-        // BIR compliance fields
         tin: storeTin || undefined,
         ptuNumber: ptuNumber || undefined,
         accreditationNumber: accreditationNumber || undefined,
@@ -185,9 +180,7 @@ export function ReceiptModal({ open, onClose, receipt, autoPrint = false }: Rece
         receiptFooter: receipt.receiptFooter,
         receiptWidth,
       };
-      // Compute chars-per-line to match the requested font size on the cat printer
       const charsPerLine = catCharsPerLine(receiptFontSize);
-      // Fire in background — don't block the UI
       print({
         escpos: buildReceiptEscPos(receiptData),
         catText: buildReceiptText(receiptData, charsPerLine) + "\n\n",
@@ -331,8 +324,6 @@ export function ReceiptModal({ open, onClose, receipt, autoPrint = false }: Rece
 </html>`;
 
       onClose();
-      // Window width is just a preview hint — actual paper width is set via
-      // @page CSS. 240px ≈ 58mm at 96dpi; 340px ≈ 80mm.
       const winWidth = receiptWidth === "58mm" ? 260 : 340;
       const win = window.open("", "_blank", `width=${winWidth},height=700`);
       if (!win) {

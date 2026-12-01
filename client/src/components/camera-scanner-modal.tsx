@@ -259,14 +259,14 @@ const triggerPhotoCapture = () => {
             </div>
           )}
 
-          {/* Starting */}
+          { }
           {cameraState === "starting" && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
               <p className="text-xs text-white/60">Starting camera…</p>
             </div>
           )}
 
-          {/* Denied — camera blocked, photo fallback is the main CTA */}
+          { }
           {cameraState === "denied" && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center overflow-y-auto">
               <CameraOff className="h-7 w-7 text-destructive shrink-0" />
@@ -275,7 +275,7 @@ const triggerPhotoCapture = () => {
                 <p className="text-xs text-white/50 mt-0.5">Chrome denied camera access for this site</p>
               </div>
 
-              {/* Photo fallback — most prominent */}
+              { }
               <div className="w-full max-w-xs bg-primary/10 border border-primary/20 rounded-2xl p-4 space-y-2">
                 <p className="text-xs font-semibold text-white">Use your phone camera instead:</p>
                 <PhotoButton label="Take a Photo to Scan" />
@@ -312,7 +312,7 @@ const triggerPhotoCapture = () => {
             </div>
           )}
 
-          {/* Other error */}
+          { }
           {cameraState === "error" && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
               <CameraOff className="h-10 w-10 text-destructive" />
@@ -324,7 +324,7 @@ const triggerPhotoCapture = () => {
             </div>
           )}
 
-          {/* Unsupported */}
+          { }
           {cameraState === "unsupported" && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
               <CameraOff className="h-10 w-10 text-muted-foreground" />

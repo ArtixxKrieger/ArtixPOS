@@ -446,7 +446,7 @@ const insights: { icon: any; text: string; color: string }[] = [];
         </div>
       )}
 
-      {/* ── Branch Cards ── */}
+      { }
       {analyticsData.length === 0 ? (
         <div className="glass-card rounded-3xl p-16 flex flex-col items-center justify-center text-center">
           <Building2 className="h-12 w-12 text-muted-foreground/20 mb-4" strokeWidth={1.2} />

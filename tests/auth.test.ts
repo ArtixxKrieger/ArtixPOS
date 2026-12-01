@@ -3,7 +3,6 @@ import jwt from "jsonwebtoken";
 
 const SECRET = process.env.SESSION_SECRET!;
 
-// ── Helpers ────────────────────────────────────────────────────────────────────
 
 function signTestToken(payload: object, expiresIn = "7d") {
   return jwt.sign({ jti: "test-jti-123", ...payload }, SECRET, { expiresIn });
@@ -13,7 +12,6 @@ function decodeToken(token: string) {
   return jwt.verify(token, SECRET) as any;
 }
 
-// ── Token structure ────────────────────────────────────────────────────────────
 
 describe("JWT token structure", () => {
   it("includes a jti claim for revocation", () => {
@@ -62,7 +60,6 @@ describe("JWT token structure", () => {
   });
 });
 
-// ── Revocation logic ───────────────────────────────────────────────────────────
 
 describe("Token revocation", () => {
   it("revoked token jti is in the revoked set", () => {
@@ -84,7 +81,6 @@ describe("Token revocation", () => {
   });
 });
 
-// ── Token expiry math ──────────────────────────────────────────────────────────
 
 describe("Token expiry calculation", () => {
   it("converts unix exp to ISO string correctly", () => {

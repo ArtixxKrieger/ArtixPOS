@@ -79,10 +79,6 @@ export async function deleteIngredient(id: number, userId: string): Promise<void
     .where(eq(ingredients.id, id));
 }
 
-/**
- * Adjusts ingredient stock by a signed delta.
- * Uses GREATEST(0, ...) to prevent stock from going below zero.
- */
 export async function adjustIngredientStock(
   id: number,
   userId: string,
@@ -149,13 +145,6 @@ export async function getProductsUsingIngredient(
     .orderBy(products.name);
 }
 
-/**
- * Replaces all recipe entries for a product.
- *
- * Guards against silently wiping the recipe when the caller passes ingredient IDs
- * that all fail the tenant ownership check: if items were provided but none pass
- * the filter, we throw instead of deleting all recipes and inserting nothing.
- */
 export async function setRecipeForProduct(
   productId: number,
   userId: string,
@@ -175,7 +164,6 @@ export async function setRecipeForProduct(
     return;
   }
 
-  // Validate that at least one ingredient belongs to this tenant before mutating
   const ingIds = items.map((i) => i.ingredientId);
   const tenantIngs = await db
     .select({ id: ingredients.id })
@@ -185,7 +173,6 @@ export async function setRecipeForProduct(
   const filtered = items.filter((i) => allowed.has(i.ingredientId));
 
   if (filtered.length === 0) {
-    // None of the provided ingredients belong to this tenant — refuse silently wiping
     throw new Error("None of the provided ingredients belong to this tenant");
   }
 
@@ -249,7 +236,6 @@ export async function deductIngredientsForSale(
         tx
           .update(ingredients)
           .set({
-            // GREATEST prevents stock going negative during recipe deduction
             stockQty: sql`GREATEST('0', (COALESCE(stock_qty::numeric, 0) - ${delta}))::text`,
           } as any)
           .where(eq(ingredients.id, ingId)),
@@ -371,11 +357,6 @@ export async function getStockTransfers(
   return transfers.map((t) => ({ ...t, items: itemsByTransfer.get(t.id) ?? [] }));
 }
 
-/**
- * Creates a stock transfer and deducts stock from the source branch.
- * Stock log entries now carry the real previousStock / newStock values
- * instead of the hardcoded 0 / 0 that corrupted the audit trail.
- */
 export async function createStockTransfer(
   userId: string,
   data: {
@@ -415,8 +396,6 @@ export async function createStockTransfer(
     const userIds = await getTenantUserIds(userId);
     const productIds = data.items.map((i) => i.productId);
 
-    // Fetch current stock for all products in one query so each log entry
-    // records the real previousStock / newStock instead of hardcoded zeros.
     const stockRows = await db
       .select({ id: products.id, stock: products.stock })
       .from(products)
@@ -449,11 +428,6 @@ export async function createStockTransfer(
   return { ...transfer, items: insertedItems };
 }
 
-/**
- * Updates the status of a stock transfer (in_transit → received | rejected).
- * "received" adds stock to the destination branch; "rejected" restores it to the source.
- * Both cases now write real previousStock / newStock to the stock log.
- */
 export async function updateStockTransferStatus(
   id: number,
   userId: string,
@@ -639,7 +613,6 @@ export async function getIngredientReorderSuggestions(
       ),
   ]);
 
-  // Build sold-quantity map per product
   const productSoldMap = new Map<number, number>();
   for (const sale of recentSales) {
     const items = (sale.items ?? []) as { productId?: number; id?: number; quantity?: number }[];
@@ -650,7 +623,6 @@ export async function getIngredientReorderSuggestions(
     }
   }
 
-  // Map ingredient → total consumed (via recipes) in last 30 days
   const ingredientConsumedMap = new Map<number, number>();
   for (const recipe of allRecipes) {
     const productsSold = productSoldMap.get(recipe.productId) ?? 0;
@@ -662,7 +634,6 @@ export async function getIngredientReorderSuggestions(
     );
   }
 
-  // Fetch supplier links
   const ingredientIds = lowStockIng.map((i) => i.id);
   const supplierProds =
     ingredientIds.length > 0
@@ -707,7 +678,7 @@ export async function getIngredientReorderSuggestions(
     const current = parseFloat(ing.stockQty || "0");
     const threshold = parseFloat(ing.lowStockThreshold || "0");
     const daysLeft = avgDaily > 0 ? Math.floor(current / avgDaily) : 999;
-    const suggested = Math.max(threshold, Math.ceil(avgDaily * 14 * 1.2)); // 14-day reorder window, 20% buffer
+    const suggested = Math.max(threshold, Math.ceil(avgDaily * 14 * 1.2));
 
     const sp = supplierMap.get(ing.id);
     return {

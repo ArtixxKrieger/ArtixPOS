@@ -23,7 +23,6 @@ export function registerShiftRoutes(app: Express): void {
   app.get("/api/shifts", requireAuth, requirePro, async (req, res) => {
     const { limit, offset, status } = req.query as Record<string, string>;
 
-    // B-pattern: ?status=open returns only the open shift
     if (status === "open") {
       const shift = await storage.getOpenShift(getUserId(req));
       return res.json(shift ?? null);
@@ -142,7 +141,6 @@ export function registerShiftRoutes(app: Express): void {
       zeroRatedTotal,
       vatAmountTotal,
       topItems,
-      // BIR Grand Accumulated Total
       gatBeginning: parseFloat(shiftAny.gatBeginning ?? "0"),
       gatEnding: parseFloat(shiftAny.gatEnding ?? "0"),
     });

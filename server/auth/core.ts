@@ -57,8 +57,6 @@ export async function revokeToken(jti: string, userId: string, expiresAt: string
   }
 }
 
-// Called once from _doInit() after the DB pool is ready.
-// Avoids firing DB queries at module-load time (kills Vercel cold starts).
 let _authCacheInitialized = false;
 export function initAuthCache(): void {
   if (_authCacheInitialized) return;
@@ -159,7 +157,6 @@ export function clearAuthCookie(res: Response) {
 
 export const bannedUserIds = new Set<string>();
 
-// Populated by initAuthCache() — not at module load time.
 export function _seedBannedUsers(): void {
   db.select({ id: users.id })
     .from(users)
@@ -172,7 +169,6 @@ export function _seedBannedUsers(): void {
 }
 
 export function jwtAuthMiddleware(req: Request, _res: Response, next: NextFunction) {
-  // Collect all tokens: cookie + Authorization header
   const tokens: string[] = [];
   const cookieToken = req.cookies?.[AUTH_COOKIE];
   if (cookieToken) tokens.push(cookieToken);
@@ -212,7 +208,6 @@ export function jwtAuthMiddleware(req: Request, _res: Response, next: NextFuncti
       }
       break;
     } catch {
-      // Token invalid or expired — try the next one
     }
   }
   next();

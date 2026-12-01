@@ -53,5 +53,4 @@ interface USBOutTransferResult {
   readonly status: "ok" | "stall" | "babble";
 }
 
-/** Short build id injected by vite.config.ts (see `define`). */
 declare const __APP_BUILD__: string;

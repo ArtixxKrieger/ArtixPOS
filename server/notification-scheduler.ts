@@ -73,8 +73,6 @@ async function checkExpiringProducts(): Promise<void> {
         gte(products.expiryDate, todayIso),
       ),
     ).catch(async () => {
-      // Fallback: some expiryDate values may not compare lexicographically
-      // as ISO dates (defensive — filter in JS instead).
       const all = await db.select().from(products).where(
         and(isNull(products.deletedAt), isNotNull(products.expiryDate), isNull(products.expiryAlertedAt)),
       );

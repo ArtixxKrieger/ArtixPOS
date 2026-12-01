@@ -38,8 +38,6 @@ const VALID_TYPES = new Set([
 ]);
 
 export function registerClientErrorRoutes(app: Express) {
-  // POST /api/client-errors  — ingest a batch from the browser (no auth required,
-  // rate-limited by the global API limiter already applied in index.ts).
   app.post("/api/client-errors", (req: Request, res: Response) => {
     const batch: unknown[] = Array.isArray(req.body) ? req.body : [req.body];
     const ua = req.headers["user-agent"] ?? "";
@@ -76,7 +74,6 @@ export function registerClientErrorRoutes(app: Express) {
     res.json({ ok: true, accepted });
   });
 
-  // GET /api/client-errors  — retrieve the ring buffer (requires METRICS_TOKEN)
   app.get("/api/client-errors", (req: Request, res: Response) => {
     const metricsToken = process.env.METRICS_TOKEN;
     const authHeader = req.headers.authorization ?? "";

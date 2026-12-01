@@ -79,7 +79,7 @@ export function ZArchiveSection({ ctl }: { ctl: BirController }) {
         </div>
       )}
 
-      {/* Z-Report modal */}
+      { }
       {zReportShiftId && (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm px-4 pb-4 sm:pb-0"

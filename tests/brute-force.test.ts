@@ -1,9 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 
-// ── Inline the brute-force logic for deterministic time-travel testing ─────────
-// We re-implement the same logic here so we can control Date.now() precisely.
-// The actual server/brute-force.ts module uses a module-level Map that persists
-// across tests, making time-travel impossible. This verifies the logic directly.
 
 const WINDOW_MS  = 15 * 60 * 1000;
 const THRESHOLDS = [
@@ -55,7 +51,6 @@ function makeStore() {
   return { recordFailed, recordSuccess, isBlocked, blockSecondsRemaining, store };
 }
 
-// ── Initial state ──────────────────────────────────────────────────────────────
 
 describe("Initial state", () => {
   it("unknown IP is not blocked", () => {
@@ -76,7 +71,6 @@ describe("Initial state", () => {
   });
 });
 
-// ── Medium threshold (5 failures → 15 min block) ──────────────────────────────
 
 describe("Medium brute-force threshold (5 failures)", () => {
   it("blocks after exactly 5 failures", () => {
@@ -103,7 +97,6 @@ describe("Medium brute-force threshold (5 failures)", () => {
   });
 });
 
-// ── High threshold (20 failures → 1 hour block) ───────────────────────────────
 
 describe("High brute-force threshold (20 failures)", () => {
   it("blocks for 1 hour after 20 failures", () => {
@@ -132,7 +125,6 @@ describe("High brute-force threshold (20 failures)", () => {
   });
 });
 
-// ── Critical threshold (50 failures → 24 hour block) ─────────────────────────
 
 describe("Critical threshold / credential stuffing (50 failures)", () => {
   it("blocks for 24 hours after 50 failures", () => {
@@ -152,7 +144,6 @@ describe("Critical threshold / credential stuffing (50 failures)", () => {
   });
 });
 
-// ── Successful login resets state ─────────────────────────────────────────────
 
 describe("Successful login resets state", () => {
   it("clears block after successful login", () => {
@@ -175,7 +166,6 @@ describe("Successful login resets state", () => {
   });
 });
 
-// ── Rolling window ────────────────────────────────────────────────────────────
 
 describe("Rolling 15-minute window", () => {
   it("failures older than 15 minutes are pruned and do not count", () => {
@@ -195,7 +185,6 @@ describe("Rolling 15-minute window", () => {
   });
 });
 
-// ── blockSecondsRemaining ─────────────────────────────────────────────────────
 
 describe("blockSecondsRemaining", () => {
   it("returns 0 for an unblocked IP", () => {

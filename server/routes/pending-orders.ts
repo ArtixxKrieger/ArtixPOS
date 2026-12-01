@@ -103,11 +103,6 @@ export function registerPendingOrderRoutes(app: Express): void {
           saleReceiptNumber = (sale as any).receiptNumber ?? null;
           saleId = sale.id;
 
-          // Stamp saleId synchronously before responding — this is the guard that
-          // prevents a second createSale call when the user taps Complete on the
-          // pending-orders page. Fire-and-forget is NOT safe here: if the stamp
-          // fails silently the client re-fetches a null saleId and creates a
-          // duplicate sale.
           try {
             await storage.updatePendingOrder(order.id, uid, { saleId: sale.id } as any);
           } catch (e) {
@@ -173,7 +168,6 @@ export function registerPendingOrderRoutes(app: Express): void {
           });
         }
 
-        // Clear caches so dashboard + sales list reflect the new sale immediately
         cache.del(dashboardCacheKey(uid, enforcedBranch));
         cache.delByPrefix(`sales:${uid}`);
       }
@@ -185,9 +179,6 @@ export function registerPendingOrderRoutes(app: Express): void {
           orderNumber: (order as any).orderNumber ?? null,
           itemCount: Array.isArray(input.items) ? input.items.length : 0,
         });
-        // Push notifications for every new order were removed — too noisy
-        // for the owner. The kitchen display still gets a live update via
-        // the SSE event above.
       }
 
       const responseBody = {

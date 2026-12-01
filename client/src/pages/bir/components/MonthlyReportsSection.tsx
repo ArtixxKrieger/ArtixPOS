@@ -56,7 +56,7 @@ export function MonthlyReportsSection({ ctl }: { ctl: BirController }) {
 
       {monthlySummary && (
         <>
-          {/* OR Range */}
+          { }
           {monthlySummary.orFrom && (
             <div className="bg-primary/8 border border-primary/20 rounded-xl px-3 py-2 mb-3 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
@@ -71,7 +71,7 @@ export function MonthlyReportsSection({ ctl }: { ctl: BirController }) {
             </div>
           )}
 
-          {/* Summary grid */}
+          { }
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
             <StatCard
               label="Transactions"
@@ -102,7 +102,7 @@ export function MonthlyReportsSection({ ctl }: { ctl: BirController }) {
             />
           </div>
 
-          {/* Discount summary */}
+          { }
           <div className="bg-secondary/30 rounded-xl px-3 py-2 mb-3">
             <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
               Discount Summary
@@ -137,7 +137,7 @@ export function MonthlyReportsSection({ ctl }: { ctl: BirController }) {
             )}
           </div>
 
-          {/* Payment breakdown */}
+          { }
           {Object.keys(monthlySummary.paymentBreakdown || {}).length > 0 && (
             <div className="mb-3">
               <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">
@@ -183,7 +183,7 @@ export function MonthlyReportsSection({ ctl }: { ctl: BirController }) {
             </div>
           )}
 
-          {/* Action buttons */}
+          { }
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="outline"

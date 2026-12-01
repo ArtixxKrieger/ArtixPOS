@@ -1,9 +1,6 @@
 import { describe, it, expect } from "vitest";
 import crypto from "crypto";
 
-// ── Hash chain verification ────────────────────────────────────────────────────
-// The audit log uses a SHA-256 chain: each entry hashes its own content +
-// the previous entry's hash. Tampering with any entry breaks all subsequent hashes.
 
 interface AuditEntry {
   tenantId: string;
@@ -59,7 +56,6 @@ function verifyChain(chain: Array<AuditEntry & { recordHash: string }>): boolean
   return true;
 }
 
-// ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe("Audit log hash chain", () => {
   const sampleEvents: Omit<AuditEntry, "previousHash" | "createdAt">[] = [
@@ -113,7 +109,6 @@ describe("Audit log hash chain", () => {
   });
 });
 
-// ── Auth event audit metadata ──────────────────────────────────────────────────
 
 describe("Auth event metadata", () => {
   it("login event has correct structure", () => {

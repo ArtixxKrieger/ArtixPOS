@@ -86,8 +86,6 @@ export function BranchFormDialog({
 
   const isEditing = !!branch;
 
-  // Two schemas share one form: the edit variant makes businessType optional, so the
-  // resolver union collapses to a single shape here rather than branching the form type.
   const resolver = zodResolver(isEditing ? branchEditSchema : branchSchema) as unknown as Resolver<
     BranchForm,
     unknown,

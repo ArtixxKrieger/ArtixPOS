@@ -172,11 +172,6 @@ const COLUMN_MIGRATIONS = [
   )`,
 ];
 
-/**
- * ensureTables — fast, runs on ALL environments including Vercel.
- * Creates missing tables and columns idempotently (IF NOT EXISTS).
- * No heavy index creation — safe for serverless cold starts.
- */
 export async function ensureTables(): Promise<void> {
   const client = await pool.connect();
   try {
@@ -199,10 +194,6 @@ export async function ensureTables(): Promise<void> {
   }
 }
 
-/**
- * ensureIndexes — full migration + performance indexes.
- * Skipped on Vercel (too slow for serverless cold starts).
- */
 export async function ensureIndexes(): Promise<void> {
   await ensureTables();
   const client = await pool.connect();

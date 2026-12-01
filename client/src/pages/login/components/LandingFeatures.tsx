@@ -94,7 +94,7 @@ export function LandingFeatures({
         onTouchStart={(e) => {
           featDraggingRef.current = true;
           featLastXRef.current = e.touches[0].clientX;
-          featVelRef.current = 0; // hold instantly stops
+          featVelRef.current = 0;
         }}
         onTouchMove={(e) => {
           const el = featTrackRef.current;

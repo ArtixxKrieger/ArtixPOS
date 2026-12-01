@@ -303,7 +303,6 @@ export function BlePrinterProvider({ children }: { children: React.ReactNode }) 
 
 const scheduleReconnect = useCallback((device: BluetoothDevice) => {
     if (reconnectAttemptsRef.current >= MAX_RECONNECT_ATTEMPTS) {
-      // Gave up — let the user retry manually
       setPrinter(prev => ({ ...prev, reconnecting: false }));
       return;
     }
@@ -392,7 +391,6 @@ useEffect(() => {
   }, []);
 
   const reconnectDevice = useCallback(async (device: BluetoothDevice): Promise<void> => {
-    // Reset counter so manual reconnect always gets a fresh attempt
     reconnectAttemptsRef.current = 0;
     if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
     try {

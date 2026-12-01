@@ -71,10 +71,10 @@ export function BranchCard({
         isActive && "ring-2 ring-emerald-500/40",
       )}
     >
-      {/* Color stripe */}
+      { }
       <div className="h-1.5 w-full" style={{ backgroundColor: color }} />
 
-      {/* Header */}
+      { }
       <div className="p-4 flex items-start gap-3">
         <div
           className="h-10 w-10 rounded-xl flex items-center justify-center text-white shrink-0 shadow-md"
@@ -147,7 +147,7 @@ export function BranchCard({
         </button>
       </div>
 
-      {/* Quick stats */}
+      { }
       {stats && (
         <div className="px-4 pb-3 grid grid-cols-3 gap-2">
           <div className="text-center">
@@ -165,7 +165,7 @@ export function BranchCard({
         </div>
       )}
 
-      {/* Address/phone */}
+      { }
       {(branch.address || branch.phone) && (
         <div className="px-4 pb-3 space-y-1 border-t border-border/20 pt-2">
           {branch.address && (
@@ -183,10 +183,10 @@ export function BranchCard({
         </div>
       )}
 
-      {/* Actions */}
+      { }
       {isOwner && (
         <div className="mt-auto px-4 pb-4 pt-3 border-t border-border/20 space-y-2">
-          {/* Primary actions */}
+          { }
           <div className="flex gap-2">
             {!isActive && user?.role === "owner" && (
               <button
@@ -216,7 +216,7 @@ export function BranchCard({
             </button>
           </div>
 
-          {/* Secondary actions */}
+          { }
           <div className="flex gap-2 flex-wrap">
             {!branch.isMain && (
               <button

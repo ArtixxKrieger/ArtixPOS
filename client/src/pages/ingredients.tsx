@@ -551,12 +551,12 @@ export default function Ingredients() {
                 className="bg-card rounded-2xl border border-border/30 shadow-sm hover:shadow-md transition-shadow overflow-hidden"
               >
                 <div className="flex items-center gap-3 px-3.5 py-3">
-                  {/* Status icon */}
+                  { }
                   <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${stockBg}`}>
                     <Package className={`h-5 w-5 ${stockColor} opacity-70`} strokeWidth={1.5} />
                   </div>
 
-                  {/* Name + meta */}
+                  { }
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm leading-tight truncate">{ing.name}</p>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -575,7 +575,7 @@ export default function Ingredients() {
                     </div>
                   </div>
 
-                  {/* Stock qty */}
+                  { }
                   <div className="text-right shrink-0 mr-1">
                     <p className={`font-black text-base tabular-nums leading-none ${stockColor}`}>
                       {ing.stockQty}
@@ -596,7 +596,7 @@ export default function Ingredients() {
                     )}
                   </div>
 
-                  {/* Actions */}
+                  { }
                   {isPendingDelete ? (
                     <div className="flex items-center gap-1 shrink-0">
                       <span className="text-[11px] text-destructive font-semibold hidden sm:inline">Delete?</span>

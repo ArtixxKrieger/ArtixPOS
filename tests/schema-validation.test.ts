@@ -10,7 +10,6 @@ import {
   insertTableSchema,
 } from "../shared/schema";
 
-// ── Product schema ─────────────────────────────────────────────────────────────
 
 describe("insertProductSchema", () => {
   const valid = { name: "Espresso", price: "3.50" };
@@ -80,7 +79,6 @@ describe("insertProductSchema", () => {
   });
 });
 
-// ── Customer schema ────────────────────────────────────────────────────────────
 
 describe("insertCustomerSchema", () => {
   it("accepts a customer with only name", () => {
@@ -120,7 +118,6 @@ describe("insertCustomerSchema", () => {
   });
 });
 
-// ── Sale schema ────────────────────────────────────────────────────────────────
 
 describe("insertSaleSchema", () => {
   const validSale = {
@@ -175,7 +172,6 @@ describe("insertSaleSchema", () => {
   });
 });
 
-// ── Expense schema ─────────────────────────────────────────────────────────────
 
 describe("insertExpenseSchema", () => {
   const valid = { category: "Supplies", description: "Paper cups", amount: "150.00" };
@@ -209,7 +205,6 @@ describe("insertExpenseSchema", () => {
   });
 });
 
-// ── Branch schema ──────────────────────────────────────────────────────────────
 
 describe("insertBranchSchema", () => {
   it("accepts a branch with only name", () => {
@@ -235,7 +230,6 @@ describe("insertBranchSchema", () => {
   });
 });
 
-// ── Tenant schema ──────────────────────────────────────────────────────────────
 
 describe("insertTenantSchema", () => {
   it("accepts valid name and slug", () => {
@@ -255,7 +249,6 @@ describe("insertTenantSchema", () => {
   });
 });
 
-// ── UserBranch schema ──────────────────────────────────────────────────────────
 
 describe("insertUserBranchSchema", () => {
   it("accepts valid userId and branchId", () => {
@@ -275,7 +268,6 @@ describe("insertUserBranchSchema", () => {
   });
 });
 
-// ── Table schema ───────────────────────────────────────────────────────────────
 
 describe("insertTableSchema", () => {
   it("accepts a table with only name", () => {

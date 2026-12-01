@@ -10,11 +10,6 @@ import {
 import { eq, and, isNull, inArray, desc, lte, gte, or } from "drizzle-orm";
 import { getTenantUserIds, SCHEDULE_GRACE_MINS } from "./base";
 
-/**
- * Converts a "HH:MM" schedule time + a date string (YYYY-MM-DD) into a UTC Date.
- * The schedule times are stored without timezone, so we treat them as-is in UTC
- * (consistent with how the server computes "now" in UTC).
- */
 function buildScheduledDatetime(dateStr: string, timeStr: string): Date {
   return new Date(`${dateStr}T${timeStr}:00.000Z`);
 }
@@ -54,13 +49,6 @@ export async function getActiveTimeLog(userId: string): Promise<TimeLog | undefi
   }
 }
 
-/**
- * Clock in for a user.
- *
- * Late-minute calculation uses full ISO datetime comparison so that cross-midnight
- * shifts and servers running in UTC are handled correctly, instead of comparing
- * raw getHours()*60+getMinutes() which ignores the date boundary.
- */
 export async function clockIn(userId: string, notes?: string): Promise<TimeLog> {
   try {
     const now = new Date();
@@ -88,7 +76,6 @@ export async function clockIn(userId: string, notes?: string): Promise<TimeLog> 
       scheduledStart = schedule.startTime;
       scheduledEnd = schedule.endTime;
 
-      // Build the full scheduled-start datetime for today and compare
       const scheduledStartMs = buildScheduledDatetime(today, schedule.startTime).getTime();
       const graceMs = SCHEDULE_GRACE_MINS * 60_000;
       const lateMs = now.getTime() - scheduledStartMs - graceMs;
@@ -113,13 +100,6 @@ export async function clockIn(userId: string, notes?: string): Promise<TimeLog> 
   }
 }
 
-/**
- * Clock out for a user.
- *
- * Early-departure calculation uses full datetime comparison and correctly
- * handles overnight shifts (where scheduledEnd < scheduledStart), adding
- * 24 h to the end time when the shift crosses midnight.
- */
 export async function clockOut(userId: string, notes?: string): Promise<TimeLog | undefined> {
   try {
     const active = await getActiveTimeLog(userId);
@@ -137,13 +117,10 @@ export async function clockOut(userId: string, notes?: string): Promise<TimeLog 
     const scheduledStart = (active as any).scheduledStart as string | null;
 
     if (scheduledEnd) {
-      // Use the clock-in date as the base date for the scheduled end
       const clockInDate = new Date(active.clockIn);
       const clockInDateStr = clockInDate.toISOString().slice(0, 10);
       let scheduledEndMs = buildScheduledDatetime(clockInDateStr, scheduledEnd).getTime();
 
-      // Overnight shift: if scheduledEnd is earlier in the day than scheduledStart,
-      // the shift crosses midnight — add 24 h so the comparison is correct.
       if (scheduledStart) {
         const scheduledStartMs = buildScheduledDatetime(clockInDateStr, scheduledStart).getTime();
         if (scheduledEndMs <= scheduledStartMs) {
@@ -381,7 +358,6 @@ export async function getStaffSchedules(
         userEmail: users.email,
       })
       .from(staffSchedules)
-      // innerJoin (not leftJoin) so schedules for soft-deleted users are excluded
       .innerJoin(users, and(eq(staffSchedules.userId, users.id), isNull(users.deletedAt)))
       .where(condition)
       .orderBy(staffSchedules.userId, staffSchedules.dayOfWeek);
@@ -398,7 +374,6 @@ export async function getScheduleEmployees(
   try {
     const userIds = await getTenantUserIds(managerId);
     if (userIds.length === 0) return [];
-    // isNull(users.deletedAt) excludes soft-deleted / former employees
     const cond =
       userIds.length === 1
         ? and(eq(users.id, userIds[0]), isNull(users.deletedAt))

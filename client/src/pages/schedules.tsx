@@ -50,7 +50,6 @@ const BLANK_FORM = {
   effectiveTo: "",
 };
 
-// ─── avatar initials ────────────────────────────────────────────────
 function Avatar({ name, email, size = "md" }: { name: string | null; email: string | null; size?: "sm" | "md" }) {
   const letter = (name || email || "?")[0].toUpperCase();
   return (
@@ -63,7 +62,6 @@ function Avatar({ name, email, size = "md" }: { name: string | null; email: stri
   );
 }
 
-// ─── Week grid ───────────────────────────────────────────────────────
 function WeekGrid({
   employees,
   byEmployee,
@@ -75,7 +73,6 @@ function WeekGrid({
   onAdd: (userId: string, dow: number) => void;
   onEdit: (s: Schedule) => void;
 }) {
-  // coverage = how many employees are scheduled each day
   const coverage = useMemo(() => {
     const counts = Array(7).fill(0);
     for (const [, scheds] of byEmployee) {
@@ -149,7 +146,7 @@ function WeekGrid({
             );
           })}
         </tbody>
-        {/* Coverage footer */}
+        { }
         <tfoot>
           <tr className="border-t border-border/60 bg-secondary/30">
             <td className="px-4 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
@@ -178,7 +175,6 @@ function WeekGrid({
   );
 }
 
-// ─── List view (original accordion) ─────────────────────────────────
 function ListView({
   employees,
   byEmployee,
@@ -289,7 +285,6 @@ function ListView({
   );
 }
 
-// ─── Main page ───────────────────────────────────────────────────────
 export default function SchedulesPage() {
   const [view, setView] = useState<"list" | "grid">("grid");
   const [expandedEmployees, setExpandedEmployees] = useState<Set<string>>(new Set());
@@ -398,7 +393,7 @@ export default function SchedulesPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
-      {/* Header */}
+      { }
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-xl font-bold flex items-center gap-2">
@@ -409,7 +404,7 @@ export default function SchedulesPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {/* View toggle */}
+          { }
           <div className="flex items-center gap-0.5 bg-secondary rounded-xl p-0.5">
             <button
               onClick={() => setView("grid")}
@@ -436,7 +431,7 @@ export default function SchedulesPage() {
         </div>
       </div>
 
-      {/* Summary chips */}
+      { }
       {!isLoading && employees.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="secondary" className="gap-1 text-xs">
@@ -453,7 +448,7 @@ export default function SchedulesPage() {
         </div>
       )}
 
-      {/* Empty state */}
+      { }
       {!isLoading && employees.length === 0 && (
         <div className="text-center py-16 text-muted-foreground space-y-2">
           <Users className="h-9 w-9 mx-auto opacity-30" />
@@ -461,7 +456,7 @@ export default function SchedulesPage() {
         </div>
       )}
 
-      {/* Skeleton */}
+      { }
       {isLoading && (
         <div className="space-y-3">
           {[1, 2, 3].map(i => (
@@ -470,7 +465,7 @@ export default function SchedulesPage() {
         </div>
       )}
 
-      {/* Views */}
+      { }
       {!isLoading && employees.length > 0 && (
         view === "grid" ? (
           <WeekGrid
@@ -492,7 +487,7 @@ export default function SchedulesPage() {
         )
       )}
 
-      {/* Add / Edit dialog */}
+      { }
       <Dialog open={showForm} onOpenChange={open => { if (!open) { setShowForm(false); setEditingId(null); } }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -600,7 +595,7 @@ export default function SchedulesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete confirm dialog */}
+      { }
       <Dialog open={!!deletingId} onOpenChange={open => { if (!open) setDeletingId(null); }}>
         <DialogContent className="max-w-xs">
           <DialogHeader>

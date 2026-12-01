@@ -101,7 +101,6 @@ export default function Dashboard() {
       const idbKey = statsDayIdbKey();
       const idbData = await getCached<DashboardStats>(idbKey);
 
-      // Return cached data instantly, refresh in background
       if (idbData !== null) {
         nativeFetch(statsUrl)
           .then(async (res) => {

@@ -24,9 +24,6 @@ export function ProtectedRouter() {
 
   useEffect(() => {
     function handleSessionExpired() {
-      // Guard: if we already have no authenticated user in the cache, there is
-      // nothing to expire — skip the invalidation to avoid a spurious refetch
-      // that could race with a fresh login.
       const cached = queryClient.getQueryData(["auth-me"]);
       if (!cached) return;
       queryClient.invalidateQueries({ queryKey: ["auth-me"] });
@@ -56,16 +53,6 @@ export function ProtectedRouter() {
   }, [isAuthenticated, user?.tenantId]);
 
   useEffect(() => {
-    // Only wipe caches once the unauthenticated state is CONFIRMED — i.e. the
-    // real /api/auth/me network request has settled (isFetching is false) and
-    // isn't just showing an empty placeholder while it's still in flight.
-    // Without the isFetching/isPlaceholderData guard, a fresh login whose
-    // post-login /api/auth/me prefetch didn't populate the localStorage
-    // placeholder in time (e.g. a transient network hiccup) would render one
-    // tick with isAuthenticated=false while the real check was still
-    // pending — nuking the just-warmed IndexedDB/query cache and, if the
-    // in-flight check happened to fail too, bouncing straight back to
-    // /login right after a successful login.
     if (!isAuthenticated && !isLoading && !isFetching && !isPlaceholderData) {
       queryClient.cancelQueries({ predicate: (q) => q.queryKey[0] !== "auth-me" });
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth-me" });

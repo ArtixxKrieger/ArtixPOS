@@ -101,11 +101,6 @@ function todayStr(): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-/**
- * Invalidate all non-auth queries and return true if the calendar day has
- * rolled over since the last call.  Also refreshes the stored date so the
- * next call has a fresh baseline.
- */
 function checkAndHandleDayRollover(): boolean {
   const today = todayStr();
   const lastSeen = localStorage.getItem(DAY_KEY);
@@ -113,8 +108,6 @@ function checkAndHandleDayRollover(): boolean {
 
   if (!lastSeen || lastSeen === today) return false;
 
-  // Day changed — invalidate everything except auth so all active queries
-  // refetch immediately instead of showing yesterday's data.
   queryClient.getQueryCache().getAll().forEach((query) => {
     const key = query.queryKey[0];
     if (key === "auth-me" || (typeof key === "string" && key.startsWith("/api/auth"))) return;
@@ -125,18 +118,14 @@ function checkAndHandleDayRollover(): boolean {
 }
 
 if (typeof document !== "undefined") {
-  // Stamp the date on first load so the next tab-focus can compare.
   localStorage.setItem(DAY_KEY, todayStr());
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
 
-    // If the day rolled over while the tab was in the background, invalidate
-    // everything so components refetch fresh data instead of showing stale.
     const dayChanged = checkAndHandleDayRollover();
 
     if (!dayChanged) {
-      // Normal focus: only re-fetch queries that previously errored out.
       queryClient
         .getQueryCache()
         .getAll()

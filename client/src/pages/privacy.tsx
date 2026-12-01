@@ -367,7 +367,7 @@ export default function PrivacyPolicy() {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 52 }}>
-            {/* 1 */}
+            { }
             <section>
               <SectionAnchor id="overview" />
               <SectionHeader num="1" title="Overview" />
@@ -389,7 +389,7 @@ export default function PrivacyPolicy() {
               </Body>
             </section>
 
-            {/* 2 */}
+            { }
             <section>
               <SectionAnchor id="who-we-are" />
               <SectionHeader num="2" title="Who We Are" />
@@ -412,7 +412,7 @@ export default function PrivacyPolicy() {
               </Body>
             </section>
 
-            {/* 3 */}
+            { }
             <section>
               <SectionAnchor id="information-we-collect" />
               <SectionHeader num="3" title="Information We Collect" />
@@ -473,7 +473,7 @@ export default function PrivacyPolicy() {
               </Body>
             </section>
 
-            {/* 4 */}
+            { }
             <section>
               <SectionAnchor id="how-we-use" />
               <SectionHeader num="4" title="How We Use Your Information" />
@@ -529,7 +529,7 @@ export default function PrivacyPolicy() {
               </Body>
             </section>
 
-            {/* 5 */}
+            { }
             <section>
               <SectionAnchor id="legal-basis" />
               <SectionHeader num="5" title="Legal Basis for Processing" />
@@ -548,7 +548,7 @@ export default function PrivacyPolicy() {
               />
             </section>
 
-            {/* 6 */}
+            { }
             <section>
               <SectionAnchor id="data-sharing" />
               <SectionHeader num="6" title="Data Sharing & Disclosure" />
@@ -590,7 +590,7 @@ export default function PrivacyPolicy() {
               </Body>
             </section>
 
-            {/* 7 */}
+            { }
             <section>
               <SectionAnchor id="third-party-services" />
               <SectionHeader num="7" title="Third-Party Services" />
@@ -676,7 +676,7 @@ export default function PrivacyPolicy() {
               </div>
             </section>
 
-            {/* 8 */}
+            { }
             <section>
               <SectionAnchor id="cookies" />
               <SectionHeader num="8" title="Cookies & Tracking" />

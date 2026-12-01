@@ -60,11 +60,3 @@ export function playMilestone() {
     tone(1047, "sine", 0.30, 0.22, 0.36);
   } catch (_) {}
 }
-
-export function playError() {
-  if (!isSoundEnabled()) return;
-  try {
-    tone(200, "sawtooth", 0.10, 0.14, 0);
-    tone(160, "sawtooth", 0.09, 0.10, 0.06);
-  } catch (_) {}
-}

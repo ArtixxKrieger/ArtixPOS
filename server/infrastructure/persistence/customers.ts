@@ -35,7 +35,6 @@ export async function getCustomers(
       ? baseQuery.limit(limit).offset(offset)
       : baseQuery);
   } catch (error) {
-    // Rethrow: getOrFetch would cache [] as "no customers" for the whole TTL.
     console.error("Error fetching customers:", error);
     throw error;
   }
@@ -188,14 +187,6 @@ export async function deleteLoyaltyReward(id: number, userId: string): Promise<v
     .where(condition);
 }
 
-/**
- * Redeems a loyalty reward for a customer.
- *
- * All three mutations (deduct customer points, increment reward redemption count,
- * insert the points log) run inside a single DB transaction. Previously these were
- * three separate statements — if the reward counter or log insert failed, points
- * were silently deducted without any record.
- */
 export async function redeemLoyaltyReward(
   customerId: number,
   rewardId: number,

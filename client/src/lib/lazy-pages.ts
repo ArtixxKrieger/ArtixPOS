@@ -1,21 +1,6 @@
 import { lazy } from "react";
 import { clearShellCaches } from "@/lib/stale-cache";
 
-/**
- * Wraps React.lazy() with automatic recovery for stale-deployment
- * chunk load failures (e.g. "Failed to fetch dynamically imported module").
- *
- * On a chunk error this unregisters the SW, wipes all caches, then does
- * ONE clean page reload.  The reload fetches fresh HTML from the server
- * (no SW intercept, no caches) so all chunk hashes are current.  The
- * never-resolving promise prevents the error from propagating to ANY
- * other handler (ErrorBoundary, window.onerror, unhandledrejection) —
- * there is ONE reload and done.  No cascade.
- *
- * A sessionStorage flag prevents doing this more than once per session,
- * so if a chunk still fails after the reload the error is shown instead
- * of looping.
- */
 function lazyWithRetry<T extends { default: React.ComponentType<any> }>(
   factory: () => Promise<T>,
 ): ReturnType<typeof lazy<T["default"]>> {
@@ -28,22 +13,14 @@ function lazyWithRetry<T extends { default: React.ComponentType<any> }>(
         /Importing a module script failed/i.test(msg) ||
         (err as Error)?.name === "ChunkLoadError";
 
-      // Only auto-recover in production builds. In dev, Vite module imports can
-      // fail transiently (HMR reconnects, server restart) and triggering a
-      // reload loop here makes development impossible.
       if (!isChunkErr || !navigator.onLine || !import.meta.env.PROD) throw err;
 
-      // Only recover once per session.  If chunks still fail after our
-      // reload, the deployment is broken and looping won't help.
       const RECOVERY_KEY = "_artix_lazy_recovery_done";
       if (sessionStorage.getItem(RECOVERY_KEY) === "1") throw err;
       try {
         sessionStorage.setItem(RECOVERY_KEY, "1");
       } catch {}
 
-      // Unregister the SW so the reload bypasses it entirely, and drop the shell
-      // caches. The immutable asset cache is kept — wiping it would also discard
-      // the vendor bundle and make the reload far more expensive.
       try {
         if ("serviceWorker" in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
@@ -52,9 +29,6 @@ function lazyWithRetry<T extends { default: React.ComponentType<any> }>(
         await clearShellCaches();
       } catch {}
 
-      // One clean reload.  The never-resolving promise swallows the
-      // error so no other handler (ErrorBoundary, window.onerror,
-      // unhandledrejection) ever sees it — zero cascade.
       window.location.reload();
       return new Promise<never>(() => {});
     }),

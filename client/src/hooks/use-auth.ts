@@ -35,10 +35,6 @@ function saveCachedAuthUser(user: AuthUser | null): void {
   } catch {}
 }
 
-export function clearAuthCache(): void {
-  saveCachedAuthUser(null);
-}
-
 export interface ActiveBranchInfo {
   id: number;
   name: string;
@@ -114,7 +110,6 @@ async function fetchMe({ signal }: { signal?: AbortSignal } = {}): Promise<AuthU
     }
     const data = await res.json();
     debugLog("auth", `fetchMe — user=${JSON.stringify(data.user?.id ?? null)}`);
-    // Store rotated token if the server issued a fresh one (rem=true session nearing expiry).
     if (typeof data.token === "string" && data.token) {
       setNativeToken(data.token);
       debugLog("auth", "fetchMe — rotated token stored");
@@ -126,11 +121,8 @@ async function fetchMe({ signal }: { signal?: AbortSignal } = {}): Promise<AuthU
     clearTimeout(timeoutId);
     debugLog("auth", `fetchMe — NETWORK ERROR / TIMEOUT: ${err}`);
 
-    // Rethrow aborts — both timeout and React Query cancellation — never return
-    // null from an abort, which would wipe the auth cache and redirect to /login.
     if (err instanceof DOMException && err.name === "AbortError") throw err;
 
-    // Network failure: return cached user so a transient outage doesn't kill the session.
     return loadCachedAuthUser();
   }
 }
@@ -147,8 +139,6 @@ export function useAuth() {
     placeholderData: loadCachedAuthUser(),
     retry: 2,
     staleTime: Infinity,
-    // Poll every 45 s so a remotely-revoked session is detected quickly
-    // even when no other API call happens to trigger the 401.
     refetchInterval: 45_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -168,7 +158,6 @@ export function useAuth() {
       window.location.replace("/login?logout=1");
     },
     onError: () => {
-      // Server unreachable — clear local state and navigate anyway
       clearNativeToken();
       clearCsrfToken();
       saveCachedAuthUser(null);

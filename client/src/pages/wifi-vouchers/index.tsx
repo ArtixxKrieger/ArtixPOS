@@ -72,7 +72,7 @@ export default function WifiVouchersPage() {
           </Button>
         </div>
 
-        {/* Tab bar */}
+        { }
         <div className="px-4 flex gap-0 border-t border-border/10">
           {TABS.map((tab) => (
             <button

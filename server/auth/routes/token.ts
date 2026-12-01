@@ -37,9 +37,6 @@ export function registerTokenRoutes(app: Express) {
 
       const rememberMe = payload.rem === true;
       const newToken = setAuthCookie(res, user as any, rememberMe);
-      // Update the existing session row to track the new JTI.
-      // createSession would spawn a duplicate; updateSessionJti is correct here
-      // because this endpoint always revokes an old token and issues a replacement.
       updateSessionJti(payload.jti, newToken).catch(() => {});
       res.json({ ok: true, token: newToken });
     } catch {

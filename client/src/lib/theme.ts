@@ -20,9 +20,6 @@ export function resolveIsDark(mode: ThemeMode): boolean {
 export function applyTheme(mode: ThemeMode): void {
   document.documentElement.classList.add(TRANSITION_CLASS);
 
-  // Force a synchronous reflow so the browser registers the transition class
-  // before toggling dark — without this both changes land in the same paint
-  // frame and colours snap instead of fading.
   void document.documentElement.offsetHeight;
 
   if (mode === "system") {

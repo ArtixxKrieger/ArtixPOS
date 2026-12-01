@@ -1,8 +1,3 @@
-/**
- * Apply all RLS policies to the database.
- * Plain ESM JavaScript — runs with just `node scripts/apply-rls.mjs`.
- * No tsx, no TypeScript compiler needed.
- */
 import pg from "pg";
 const { Pool } = pg;
 
@@ -17,8 +12,6 @@ if (!connectionString) {
   process.exit(1);
 }
 
-// DB_SSL_VERIFY=true → enforce certificate verification (stricter environments).
-// Defaults to false for Supabase pooler compatibility (pooler uses self-signed intermediates).
 const dbSslVerify = process.env.DB_SSL_VERIFY === "true";
 
 const pool = new Pool({
@@ -28,12 +21,7 @@ const pool = new Pool({
   connectionTimeoutMillis: 15_000,
 });
 
-// Production tables (sales, products, etc.) can be under active write load
-// during a deploy. ALTER TABLE / CREATE POLICY need a brief exclusive lock,
-// so a busy table can occasionally blow through lock_timeout. Retry with a
-// growing lock_timeout + backoff instead of failing the whole build on one
-// contended table.
-const LOCK_TIMEOUT_ERROR_CODE = "55P03"; // lock_not_available
+const LOCK_TIMEOUT_ERROR_CODE = "55P03";
 
 async function queryWithRetry(client, sql, { attempts = 4 } = {}) {
   const lockTimeouts = ["15s", "30s", "60s", "90s"];
@@ -59,12 +47,9 @@ async function run() {
   try {
     console.log("[rls] Connected. Applying policies…\n");
 
-    // CI environments often have tight statement_timeout (5-15s).
-    // RLS policy creation on many tables exceeds that — bump it for this session.
     await client.query("SET statement_timeout = '120s'");
     await client.query("SET lock_timeout = '30s'");
 
-    // ── 1. App role ────────────────────────────────────────────────────────
     console.log("[rls] 1/9 — artixpos_app role");
     await client.query(`
       DO $$
@@ -78,7 +63,6 @@ async function run() {
       GRANT USAGE, SELECT                  ON ALL SEQUENCES IN SCHEMA public TO artixpos_app;
     `);
 
-    // ── 2. Helper functions (fixed search_path) ────────────────────────────
     console.log("[rls] 2/9 — helper functions");
     await client.query(`
       CREATE OR REPLACE FUNCTION public.current_tenant_id()
@@ -102,7 +86,6 @@ async function run() {
       CREATE INDEX IF NOT EXISTS idx_users_tenant_id ON public.users(tenant_id);
     `);
 
-    // ── 3. Group A — tenant_id tables (FORCE RLS) ─────────────────────────
     console.log("[rls] 3/9 — Group A: tenant_id tables");
     for (const t of [
       "branches",
@@ -124,8 +107,6 @@ async function run() {
       `);
     }
 
-    // ── 4. Group B — user_id tables (FORCE RLS) ───────────────────────────
-    // Process one statement per query so no single batch exceeds CI timeout.
     console.log("[rls] 4/9 — Group B: user_id tables");
     for (const t of [
       "products",
@@ -170,7 +151,6 @@ async function run() {
       `);
     }
 
-    // ── 5. Group C — child tables (FORCE RLS) ─────────────────────────────
     console.log("[rls] 5/9 — Group C: child tables");
     for (const t of ["product_sizes", "product_modifiers", "product_recipes"]) {
       await queryWithRetry(client, `
@@ -212,7 +192,6 @@ async function run() {
         WITH CHECK (employee_user_id IN (SELECT public.current_tenant_user_ids()));
     `);
 
-    // ── 6. users (RLS on, NOT forced) ─────────────────────────────────────
     console.log("[rls] 6/9 — users");
     await queryWithRetry(client, `
       ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
@@ -222,7 +201,6 @@ async function run() {
         WITH CHECK (tenant_id = public.current_tenant_id());
     `);
 
-    // ── 7. tenants (RLS on, NOT forced) ───────────────────────────────────
     console.log("[rls] 7/9 — tenants");
     await queryWithRetry(client, `
       ALTER TABLE public.tenants ENABLE ROW LEVEL SECURITY;
@@ -232,7 +210,6 @@ async function run() {
         WITH CHECK (id = public.current_tenant_id());
     `);
 
-    // ── 8. revoked_tokens (RLS on, NOT forced) ────────────────────────────
     console.log("[rls] 8/9 — revoked_tokens");
     await queryWithRetry(client, `
       ALTER TABLE public.revoked_tokens ENABLE ROW LEVEL SECURITY;
@@ -242,7 +219,6 @@ async function run() {
         WITH CHECK (user_id IN (SELECT public.current_tenant_user_ids()));
     `);
 
-    // ── 9. FK indexes ──────────────────────────────────────────────────────
     console.log("[rls] 9/9 — FK indexes");
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_appointments_user_id     ON public.appointments(user_id);

@@ -273,7 +273,7 @@ export function BranchDetailDrawer({
                     </div>
                   </div>
 
-                  {/* 7-day chart */}
+                  { }
                   {chartData.length > 0 && (
                     <div className="glass-card rounded-2xl p-4 space-y-2">
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
@@ -303,7 +303,7 @@ export function BranchDetailDrawer({
                     </div>
                   )}
 
-                  {/* Top products */}
+                  { }
                   {stats.topProducts.length > 0 && (
                     <div className="glass-card rounded-2xl p-4 space-y-2">
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
@@ -340,7 +340,7 @@ export function BranchDetailDrawer({
                 </>
               ) : null}
 
-              {/* Opening Hours summary */}
+              { }
               {branch.openingHours && (
                 <div className="glass-card rounded-2xl p-4 space-y-2">
                   <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">

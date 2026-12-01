@@ -104,7 +104,6 @@ export function useWifiController() {
     setProfiles(s.wifiNetworkProfiles || []);
     setActiveProfileId(s.wifiActiveProfileId || null);
 
-    // Load routerConfig JSONB
     const rc = s.routerConfig;
     if (rc && typeof rc === "object") {
       setRouterType((rc.type as RouterVendorType) || "mikrotik");
@@ -114,7 +113,6 @@ export function useWifiController() {
       setRouterUser(rc.username || "admin");
       setRouterPassword(rc.password || "");
       setRouterSsl(!!rc.useSsl);
-      // Collect extra fields
       const extras: Record<string, string> = {};
       for (const [k, v] of Object.entries(rc)) {
         if (
@@ -126,7 +124,6 @@ export function useWifiController() {
       }
       setRouterExtra(extras);
     }
-    // Fallback: migrate legacy mikrotik fields if no routerConfig but legacy fields exist
     if (!rc && (s.mikrotikEnabled || s.mikrotikHost)) {
       setRouterType("mikrotik");
       setRouterEnabled(!!s.mikrotikEnabled);
@@ -204,7 +201,6 @@ export function useWifiController() {
       return;
     }
 
-    // Build routerConfig JSONB
     const routerConfig =
       routerEnabled && routerHost.trim()
         ? {
@@ -272,7 +268,6 @@ export function useWifiController() {
       setRouterPort(String(vendor.defaultPort));
       setRouterUser(vendor.defaultUsername);
       setRouterSsl(vendor.defaultUseSsl);
-      // Reset extra fields for the new vendor
       const extras: Record<string, string> = {};
       if (vendor.extraFields) {
         for (const ef of vendor.extraFields) {

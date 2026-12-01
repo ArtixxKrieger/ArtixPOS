@@ -27,7 +27,7 @@ export function VouchersTab({ ctl }: { ctl: WifiController }) {
   return (
     activeTab === "vouchers" && (
       <div className="px-4 pt-5 space-y-4 max-w-3xl">
-        {/* Issue new voucher */}
+        { }
         <div className="bg-card rounded-2xl border border-border/25 shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-border/20 flex items-center gap-2">
             <Plus className="h-4 w-4 text-primary" />
@@ -89,7 +89,7 @@ export function VouchersTab({ ctl }: { ctl: WifiController }) {
           </div>
         </div>
 
-        {/* Redeem voucher */}
+        { }
         <div className="bg-card rounded-2xl border border-border/25 shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-border/20 flex items-center gap-2">
             <Zap className="h-4 w-4 text-amber-500" />
@@ -119,7 +119,7 @@ export function VouchersTab({ ctl }: { ctl: WifiController }) {
           </div>
         </div>
 
-        {/* Voucher list */}
+        { }
         <div className="bg-card rounded-2xl border border-border/25 shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-border/20 flex items-center justify-between gap-3">
             <p className="text-sm font-semibold">Voucher History</p>

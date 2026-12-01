@@ -39,7 +39,6 @@ export async function getProducts(
       ? baseQuery.limit(limit).offset(offset)
       : baseQuery);
   } catch (error) {
-    // Rethrow: getOrFetch would cache [] as "no products" for the whole TTL.
     console.error("Error fetching products:", error);
     throw error;
   }
@@ -199,11 +198,6 @@ export async function getProductByBarcode(barcode: string, userId: string): Prom
   }
 }
 
-/**
- * Deducts stock for all sold items inside a single DB transaction.
- * If any update fails, the entire deduction is rolled back — no partial state.
- * Also fires low-stock / out-of-stock notifications after the transaction commits.
- */
 export async function deductProductStockForSale(userId: string, items: any[]): Promise<void> {
   if (!Array.isArray(items) || items.length === 0) return;
   try {
@@ -227,8 +221,6 @@ export async function deductProductStockForSale(userId: string, items: any[]): P
 
     const notificationsToSend: { product: typeof rows[0]; sold: number; newStock: number }[] = [];
 
-    // Wrap all stock deductions in a single transaction so a mid-loop failure
-    // doesn't leave some products decremented and others not.
     await db.transaction(async (tx) => {
       for (const product of rows) {
         if (!product.trackStock) continue;
@@ -259,7 +251,6 @@ export async function deductProductStockForSale(userId: string, items: any[]): P
       }
     });
 
-    // Fire notifications after transaction commits — failures here are non-fatal
     for (const { product, sold, newStock } of notificationsToSend) {
       const threshold = product.lowStockThreshold ?? 10;
       const isOut = newStock === 0;
@@ -294,12 +285,7 @@ export async function deductProductStockForSale(userId: string, items: any[]): P
   }
 }
 
-// ── SSE / alerts ──────────────────────────────────────────────────────────────
 
-/**
- * Returns the IDs of products that are currently at or below their
- * low-stock threshold for the given user. Used by the SSE alert poller.
- */
 export async function getLowStockProductIdsByUser(userId: string): Promise<number[]> {
   const result = await db.execute(sql`
     SELECT id FROM products

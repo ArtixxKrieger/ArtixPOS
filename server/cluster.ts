@@ -5,8 +5,6 @@ const PRODUCTION = process.env.NODE_ENV === "production";
 const WORKERS_ENV = parseInt(process.env.CLUSTER_WORKERS ?? "0", 10);
 const NUM_CPUS = os.cpus().length;
 
-// Railway & other container platforms: use CLUSTER_WORKERS=1 to avoid
-// forking workers inside a single container. Scale horizontally instead.
 const isContainerPlatform =
   !!process.env.RAILWAY_ENVIRONMENT || !!process.env.RENDER || !!process.env.FLY_APP_NAME;
 const DEFAULT_WORKERS = isContainerPlatform ? 1 : NUM_CPUS;

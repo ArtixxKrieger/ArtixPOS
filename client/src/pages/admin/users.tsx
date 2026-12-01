@@ -307,7 +307,6 @@ function BranchAssignDialog({ user, open, onClose }: { user: TenantUser; open: b
   );
 }
 
-// ── PIN Management Dialog ─────────────────────────────────────────────────────
 
 function PinManageDialog({ user, open, onClose }: { user: TenantUser; open: boolean; onClose: () => void }) {
   const [pin, setPin] = useState("");
@@ -511,7 +510,6 @@ export default function UsersPage() {
 
       {tenantUsers.length === 0 ? (
 
-        /* Empty state */
         <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center text-center">
           <div className="h-16 w-16 rounded-2xl bg-purple-500/10 flex items-center justify-center mb-4">
             <Users className="h-8 w-8 text-purple-500" strokeWidth={1.5} />
@@ -530,7 +528,6 @@ export default function UsersPage() {
 
       ) : (
 
-        /* User list */
         <div className="space-y-3">
           {[...tenantUsers].sort((a, b) => {
             const roleOrder: Record<string, number> = { owner: 0, manager: 1, admin: 2, cashier: 3, staff: 4 };
@@ -550,9 +547,9 @@ export default function UsersPage() {
                   u.isBanned && "opacity-60 border-rose-200 dark:border-rose-900/40"
                 )}
               >
-                {/* Top row: avatar + info */}
+                { }
                 <div className="flex items-center gap-3 min-w-0">
-                  {/* Avatar with online dot */}
+                  { }
                   <div className="relative shrink-0">
                     <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center overflow-hidden">
                       {u.avatar ? (
@@ -563,7 +560,7 @@ export default function UsersPage() {
                         </span>
                       )}
                     </div>
-                    {/* Online status dot */}
+                    { }
                     <span
                       className={cn(
                         "absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card",
@@ -573,7 +570,7 @@ export default function UsersPage() {
                     />
                   </div>
 
-                  {/* Name + role + email */}
+                  { }
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-semibold text-sm truncate max-w-[140px] sm:max-w-none" data-testid={`text-user-name-${u.id}`}>
@@ -602,7 +599,7 @@ export default function UsersPage() {
                       <p className="text-xs text-muted-foreground truncate">
                         {u.email ?? `via ${u.provider}`}
                       </p>
-                      {/* Online status text */}
+                      { }
                       <span className={cn("text-[10px] font-medium shrink-0 flex items-center gap-0.5", onlineStatus.color)}>
                         {onlineStatus.label === "Online" ? (
                           <Wifi className="h-2.5 w-2.5" />
@@ -615,7 +612,7 @@ export default function UsersPage() {
                   </div>
                 </div>
 
-                {/* Branch badges */}
+                { }
                 {u.branches.length > 0 && (
                   <div className="flex items-center gap-1.5 mt-2.5 pl-[52px] flex-wrap">
                     {u.branches.map(bid => (
@@ -627,7 +624,7 @@ export default function UsersPage() {
                   </div>
                 )}
 
-                {/* My PIN — owner can set their own PIN for the kiosk */}
+                { }
                 {isSelf && isOwner && (
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/20">
                     <button
@@ -643,10 +640,10 @@ export default function UsersPage() {
                   </div>
                 )}
 
-                {/* Action row */}
+                { }
                 {showActions && (
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/20 flex-wrap">
-                    {/* Branch assign */}
+                    { }
                     <button
                       data-testid={`button-assign-branches-${u.id}`}
                       title="Manage branches"
@@ -657,7 +654,7 @@ export default function UsersPage() {
                       <span>Branches</span>
                     </button>
 
-                    {/* PIN management (not for managers) */}
+                    { }
                     {u.role !== "manager" && (
                       <button
                         data-testid={`button-pin-${u.id}`}
@@ -670,7 +667,7 @@ export default function UsersPage() {
                       </button>
                     )}
 
-                    {/* Role select */}
+                    { }
                     <Select
                       value={u.role}
                       onValueChange={async (role) => {
@@ -694,7 +691,7 @@ export default function UsersPage() {
                       </SelectContent>
                     </Select>
 
-                    {/* Revoke / Restore access */}
+                    { }
                     <button
                       data-testid={`button-revoke-${u.id}`}
                       onClick={() => setRevokingUserId(u.id)}
@@ -713,7 +710,7 @@ export default function UsersPage() {
                       )}
                     </button>
 
-                    {/* Delete */}
+                    { }
                     <button
                       data-testid={`button-delete-user-${u.id}`}
                       onClick={() => setDeletingUserId(u.id)}
@@ -747,7 +744,7 @@ export default function UsersPage() {
         />
       )}
 
-      {/* Delete confirmation */}
+      { }
       <AlertDialog open={!!deletingUserId} onOpenChange={() => setDeletingUserId(null)}>
         <AlertDialogContent>
           {(() => {
@@ -788,7 +785,7 @@ export default function UsersPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Revoke/Restore confirmation */}
+      { }
       <AlertDialog open={!!revokingUserId} onOpenChange={() => setRevokingUserId(null)}>
         <AlertDialogContent>
           {(() => {

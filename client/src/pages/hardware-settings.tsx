@@ -241,7 +241,7 @@ function onTestInput(e: React.KeyboardEvent<HTMLInputElement>) {
           </div>
         </div>
 
-        {/* Last scan result */}
+        { }
         {lastScan && (
           <div className={[
             "flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 transition-all duration-300",
@@ -260,7 +260,7 @@ function onTestInput(e: React.KeyboardEvent<HTMLInputElement>) {
           </div>
         )}
 
-        {/* Tip */}
+        { }
         <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
           Tip: The green "Active" badge lights up whenever your scanner fires. If you don't see it activate,
           make sure your scanner's suffix key is set to <strong>Enter</strong> or <strong>Tab</strong> (factory default on most models).
@@ -270,7 +270,6 @@ function onTestInput(e: React.KeyboardEvent<HTMLInputElement>) {
   );
 }
 
-// ─── USB Thermal Printer Section ──────────────────────────────────────────────
 
 type UsbPrinter = { name: string; device: USBDevice; connected: boolean };
 
@@ -281,7 +280,6 @@ function UsbPrinterSection() {
   const [testing, setTesting] = useState<string | null>(null);
   const webUsbSupported = typeof navigator !== "undefined" && !!(navigator as any).usb;
 
-  // Re-enumerate previously granted WebUSB devices on mount
   useEffect(() => {
     if (!webUsbSupported) return;
     (navigator as any).usb.getDevices().then((devices: USBDevice[]) => {
@@ -297,14 +295,12 @@ function UsbPrinterSection() {
   async function addPrinter() {
     setScanning(true);
     try {
-      // filters: [] → shows every USB device — works with every thermal printer brand
       const device: USBDevice = await (navigator as any).usb.requestDevice({ filters: [] });
       const name = device.productName || device.manufacturerName || "USB Printer";
       setPrinters(prev => {
         const others = prev.filter(p => p.device !== device);
         return [...others, { name, device, connected: false }];
       });
-      // Try to open & claim right away to show connected status immediately
       try {
         await device.open();
         if (device.configuration === null) await device.selectConfiguration(1);
@@ -329,11 +325,9 @@ function UsbPrinterSection() {
       const dev = printer.device;
       if (!dev.opened) await dev.open();
       if (dev.configuration === null) await dev.selectConfiguration(1);
-      // Try interfaces 0–2 (different brands expose different interface numbers)
       for (let iface = 0; iface <= 2; iface++) {
         try { await dev.claimInterface(iface); } catch {}
       }
-      // Try endpoints 1–3 (Epson=1, Xprinter=2, Star=1, Rongta=2, etc.)
       let sent = false;
       for (const ep of [1, 2, 3]) {
         try {
@@ -367,7 +361,7 @@ function UsbPrinterSection() {
       />
 
       <div className="p-4 space-y-4">
-        {/* Browser support warning */}
+        { }
         {!webUsbSupported && (
           <div className="flex gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />

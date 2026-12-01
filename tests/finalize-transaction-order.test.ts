@@ -1,15 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-/**
- * The Vercel pool is only 2-3 connections per instance. getTenantUserIds()
- * queries dbSystem, so calling it INSIDE the sale transaction needs a second
- * pooled connection while the first is held — under the POS page's parallel
- * fetches the pool starves, finalize stalls past the client timeout, and the
- * sale is queued as an offline mutation ("Syncing 1 sale...").
- *
- * These tests pin the fix: the tenant lookup must be resolved before the
- * transaction opens.
- */
 
 const trace = vi.hoisted(() => [] as string[]);
 

@@ -21,8 +21,6 @@ export async function getPendingOrders(
       conditions.push(or(eq(pendingOrders.branchId, branchId), isNull(pendingOrders.branchId))!);
     }
     conditions.push(isNull(pendingOrders.deletedAt));
-    // A stamped saleId means the order is already billed — never list it as
-    // active, even if an old deploy left it without a soft-delete.
     conditions.push(isNull(pendingOrders.saleId));
     return await db
       .select()
@@ -32,7 +30,6 @@ export async function getPendingOrders(
       .limit(limit)
       .offset(offset);
   } catch (error) {
-    // [] is a valid result here; rethrow so a DB hiccup is not cached as "no orders".
     console.error("Error fetching pending orders:", error);
     throw error;
   }
@@ -120,11 +117,8 @@ export type PendingOrderFinalizationState =
   | { status: "missing" }
   | { status: "unknown" };
 
-/** A drizzle handle — either the pool-backed `db` or a transaction. */
 type UpdateExecutor = Pick<typeof db, "update">;
 
-/** Soft-deletes an active order; exactly one caller wins. Run inside the sale
- * transaction so the row lock blocks a concurrent claim until commit. */
 export async function claimPendingOrderForFinalization(
   id: number,
   userId: string,
@@ -147,7 +141,6 @@ export async function claimPendingOrderForFinalization(
   return rows.length > 0;
 }
 
-/** Stamps saleId even after the claim soft-deleted the row. */
 export async function stampPendingOrderSaleId(
   id: number,
   userId: string,
@@ -167,13 +160,6 @@ export async function stampPendingOrderSaleId(
     );
 }
 
-/**
- * Reads the finalization state of a pending order *including* soft-deleted rows.
- * A finalized order is soft-deleted server-side, so without this a stale client
- * list (offline IndexedDB cache) lets the cashier tap Finalize a second time and
- * each tap carries a *different* idempotency key — producing two sales for one
- * bill. "unknown" means the lookup itself failed, so callers must not block.
- */
 export async function getPendingOrderFinalizationState(
   id: number,
   userId: string,
@@ -194,12 +180,7 @@ export async function getPendingOrderFinalizationState(
   }
 }
 
-// ── SSE / alerts ──────────────────────────────────────────────────────────────
 
-/**
- * Returns the count of pending (non-paid, non-deleted) orders for a user.
- * Used by the SSE alert poller.
- */
 export async function getPendingOrderCount(userId: string): Promise<number> {
   const result = await db.execute(sql`
     SELECT COUNT(*)::int AS cnt

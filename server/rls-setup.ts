@@ -291,15 +291,9 @@ await client.query(`
 
     console.log("[rls] ✓ Row-Level Security policies applied to all tenant tables");
   } catch (err: any) {
-    // "tuple concurrently updated" (XX000) happens when two processes race to
-    // apply the same RLS policies at startup. The policies are idempotent so
-    // whichever process wins is fine — don't crash, just warn.
     const isConcurrentUpdate =
       err?.code === "XX000" ||
       (typeof err?.message === "string" && err.message.includes("tuple concurrently updated"));
-    // Lock timeout (55P03) can happen if another dev process (e.g. hot-reload
-    // restart) is mid-way through applying the same idempotent policies.
-    // Non-fatal for the same reason as the concurrent-update race above.
     const isLockTimeout =
       err?.code === "55P03" ||
       (typeof err?.message === "string" && err.message.includes("lock timeout"));

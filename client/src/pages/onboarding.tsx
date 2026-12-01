@@ -721,7 +721,7 @@ export default function Onboarding() {
               </p>
             </div>
 
-            {/* Free-tier features grid */}
+            { }
             <div className="mb-8 sm:mb-10">
               <p className="text-center text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
                 Everything included, free
@@ -748,7 +748,7 @@ export default function Onboarding() {
               </div>
             </div>
 
-            {/* CTA */}
+            { }
             <div className="flex flex-col items-center gap-3">
               <Button
                 data-testid="btn-welcome-start"
@@ -765,7 +765,7 @@ export default function Onboarding() {
           </div>
         )}
 
-        {/* ══ BUSINESS TYPE ══ */}
+        { }
         {step === "business_type" && (
           <div className="w-full max-w-xl animate-in fade-in slide-in-from-right-4 duration-400">
             <div className="text-center mb-6 sm:mb-8">
@@ -844,7 +844,7 @@ export default function Onboarding() {
           </div>
         )}
 
-        {/* ══ BUSINESS SUBTYPE ══ */}
+        { }
         {step === "business_subtype" && businessType && (
           <div className="w-full max-w-xl animate-in fade-in slide-in-from-right-4 duration-400">
             <div className="text-center mb-6 sm:mb-8">
@@ -894,7 +894,7 @@ export default function Onboarding() {
           </div>
         )}
 
-        {/* ══ STORE INFO ══ */}
+        { }
         {step === "store_info" && (
           <div className="w-full max-w-md animate-in fade-in slide-in-from-right-4 duration-400">
             <div className="text-center mb-6 sm:mb-8">
@@ -1020,10 +1020,10 @@ export default function Onboarding() {
           </div>
         )}
 
-        {/* ══ DONE (with language picker) ══ */}
+        { }
         {step === "done" && (
           <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {/* Celebration */}
+            { }
             <div className="text-center mb-7 sm:mb-8">
               <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary to-primary/70 mb-5 shadow-xl shadow-primary/25">
                 <PartyPopper className="w-8 h-8 sm:w-10 sm:h-10 text-primary-foreground" />
@@ -1038,7 +1038,7 @@ export default function Onboarding() {
               </p>
             </div>
 
-            {/* Setup confirmation card */}
+            { }
             <div className="flex items-center gap-3 p-4 rounded-2xl bg-white dark:bg-white/5 border border-border/50 shadow-sm mb-6">
               <div className="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-950/40 flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -1049,7 +1049,7 @@ export default function Onboarding() {
               </div>
             </div>
 
-            {/* Language picker */}
+            { }
             <div className="mb-6">
               <div className="flex items-center gap-2 mb-3">
                 <Languages className="w-4 h-4 text-primary" />
@@ -1107,7 +1107,7 @@ export default function Onboarding() {
         )}
       </main>
 
-      {/* ── Back button footer ── */}
+      { }
       {["welcome", "business_type", "business_subtype", "store_info"].includes(step) && (
         <footer className="relative z-10 w-full px-5 sm:px-8 pb-5 sm:pb-6 pt-1">
           <div className="max-w-xl mx-auto">
@@ -1138,7 +1138,7 @@ export default function Onboarding() {
         </footer>
       )}
 
-      {/* ── Confirmation dialog ── */}
+      { }
       <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
         <AlertDialogContent className="rounded-2xl max-w-sm mx-4">
           <AlertDialogHeader>

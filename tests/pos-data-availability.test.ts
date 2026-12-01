@@ -1,13 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-/**
- * Regression cover for "no products found / data took forever to load".
- *
- * Two independent bugs used to blank the POS catalogue:
- *  1. an active branch filtered out every product whose branchId is NULL, and
- *  2. a failed query returned [] which cache.getOrFetch then cached as
- *     "this tenant owns no products" for the full TTL.
- */
 
 const selectMock = vi.fn();
 const getTenantUserIdsMock = vi.fn();
@@ -45,7 +37,6 @@ function chainResolving(rows: unknown[]): Chain {
   return chain;
 }
 
-/** Collects every literal SQL fragment drizzle threaded into a condition. */
 function sqlFragments(value: unknown, out: string[] = []): string[] {
   if (typeof value === "string") {
     out.push(value);
@@ -74,8 +65,6 @@ describe("getProducts branch scoping", () => {
     const result = await getProducts("user-1", 7);
 
     expect(result).toHaveLength(1);
-    // The predicate must OR in `branchId IS NULL`, otherwise products created
-    // before the tenant added a branch silently disappear from the POS.
     const fragments = sqlFragments(chain.where.mock.calls[0][0]).map((f) => f.toLowerCase());
     expect(fragments.some((f) => f.includes("is null"))).toBe(true);
     expect(fragments.some((f) => f.includes(" or "))).toBe(true);

@@ -6,7 +6,6 @@ import jwt from "jsonwebtoken";
 
 const SECRET = process.env.SESSION_SECRET!;
 
-// ── Minimal test app — mirrors real server middleware without side effects ──────
 
 function buildApp() {
   const app = express();
@@ -26,17 +25,14 @@ function buildApp() {
     }
   }
 
-  // Health (no auth)
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", uptime: Math.floor(process.uptime()), ts: new Date().toISOString() });
   });
 
-  // Auth/me
   app.get("/api/auth/me", requireAuth, (req: Request, res) => {
     res.json({ user: (req as any).user });
   });
 
-  // Login validation
   app.post("/api/auth/local-login", (req, res) => {
     const { email, password } = req.body ?? {};
     if (!email || !password) {
@@ -45,12 +41,10 @@ function buildApp() {
     return void res.status(401).json({ message: "Invalid credentials." });
   });
 
-  // Generic protected stub
   app.get("/api/products", requireAuth, (_req, res) => res.json([]));
   app.get("/api/customers", requireAuth, (_req, res) => res.json([]));
   app.get("/api/sales", requireAuth, (_req, res) => res.json([]));
 
-  // Global error handler
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     res.status(500).json({ message: err.message });
   });
@@ -60,7 +54,6 @@ function buildApp() {
 
 const app = buildApp();
 
-// ── Health check ───────────────────────────────────────────────────────────────
 
 describe("GET /api/health", () => {
   it("returns 200", async () => {
@@ -95,7 +88,6 @@ describe("GET /api/health", () => {
   });
 });
 
-// ── JWT auth middleware ────────────────────────────────────────────────────────
 
 describe("JWT authentication middleware", () => {
   it("rejects missing token with 401", async () => {
@@ -148,7 +140,6 @@ describe("JWT authentication middleware", () => {
   });
 });
 
-// ── Protected routes ───────────────────────────────────────────────────────────
 
 describe("Protected route guard", () => {
   const routes = ["/api/products", "/api/customers", "/api/sales"];
@@ -167,7 +158,6 @@ describe("Protected route guard", () => {
   }
 });
 
-// ── Login input validation ─────────────────────────────────────────────────────
 
 describe("POST /api/auth/local-login — input validation", () => {
   it("returns 400 when both fields are missing", async () => {
@@ -205,7 +195,6 @@ describe("POST /api/auth/local-login — input validation", () => {
   });
 });
 
-// ── 404 on unknown routes ──────────────────────────────────────────────────────
 
 describe("Unknown routes", () => {
   it("returns 404 for an unknown API path", async () => {

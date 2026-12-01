@@ -6,7 +6,6 @@ export async function upsertPushSubscription(
   userId: string,
   data: { endpoint: string; p256dh: string; auth: string; userAgent?: string | null },
 ): Promise<void> {
-  // Delete any existing sub for this endpoint first (upsert pattern)
   await db
     .delete(pushSubscriptions)
     .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, data.endpoint)));

@@ -46,9 +46,6 @@ export function registerAppointmentRoutes(app: Express): void {
       const appt = await storage.createAppointment(uid, input);
       await auditLog(req, "create", "appointment", String(appt.id), { title: appt.title, customerId: appt.customerId });
 
-      // Push notifications for every new appointment were removed — too
-      // noisy for the owner. Appointments still show up live in the
-      // appointments list.
 
       res.status(201).json(appt);
     } catch (err) {

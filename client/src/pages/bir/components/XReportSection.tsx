@@ -81,7 +81,7 @@ export function XReportSection({ ctl }: { ctl: BirController }) {
             />
           </div>
 
-          {/* Payment breakdown */}
+          { }
           {Object.keys(xReport.paymentBreakdown || {}).length > 0 && (
             <div className="mb-3">
               <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">
@@ -106,7 +106,7 @@ export function XReportSection({ ctl }: { ctl: BirController }) {
             </div>
           )}
 
-          {/* Discount breakdown */}
+          { }
           {Object.keys(xReport.discountBreakdown || {}).some(
             (k) => (xReport.discountBreakdown || {})[k]?.count > 0,
           ) && (
@@ -129,7 +129,7 @@ export function XReportSection({ ctl }: { ctl: BirController }) {
             </div>
           )}
 
-          {/* VAT breakdown */}
+          { }
           <div className="bg-secondary/30 rounded-xl px-3 py-2 mb-3">
             <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
               BIR VAT Breakdown (Running)

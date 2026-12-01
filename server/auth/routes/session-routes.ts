@@ -9,9 +9,6 @@ import {
 import type { Express } from "express";
 
 export function registerSessionRoutes(app: Express) {
-  // -------------------------------------------------------------------------
-  // Active sessions — list, revoke one, revoke all others
-  // -------------------------------------------------------------------------
 
   app.get("/api/sessions", requireAuth, async (req, res, next) => {
     try {

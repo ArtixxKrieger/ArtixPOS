@@ -182,10 +182,6 @@ const TIMEZONE_CURRENCY_MAP: Record<string, string> = {
   "Pacific/Guam": "$",
 };
 
-export function getCountryByCode(code: string): CountryData | null {
-  return COUNTRY_BY_CODE[code] ?? null;
-}
-
 export async function detectCountryByIP(): Promise<CountryData | null> {
 
   try {

@@ -47,7 +47,6 @@ export function prefetchBootstrapData(userId: string): void {
 
   pruneStaleCache(7 * 24 * 60 * 60 * 1000).catch(() => {});
 
-  // Seed the cache from IndexedDB first so components have data immediately.
   for (const url of ALL_PREFETCH_URLS) {
     getCached<unknown>(url, Infinity)
       .then((cached) => {
@@ -58,10 +57,6 @@ export function prefetchBootstrapData(userId: string): void {
       .catch(() => {});
   }
 
-  // Call the query function directly instead of fetchQuery so that a 401 (null)
-  // result never touches the TanStack cache. fetchQuery stores the return value
-  // before our cleanup runs, causing a brief null window that crashes any
-  // component calling .filter()/.map() on the result.
   const qfn = getQueryFn({ on401: "returnNull" });
 
   async function fetchTier(urls: readonly string[], delayMs: number, label: string): Promise<void> {
@@ -72,10 +67,8 @@ export function prefetchBootstrapData(userId: string): void {
         try {
           const data = await qfn({ queryKey: [url], signal: undefined, meta: {} } as any);
           if (data != null) {
-            // Only write non-null data to the cache — null means 401/unauthed.
             queryClient.setQueryData([url], data);
           }
-          // On null: leave the cache untouched (offline seed or undefined stays).
         } catch {}
       }),
     );
